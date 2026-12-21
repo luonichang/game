@@ -3522,7 +3522,23 @@ function loop(now) {
   render();
   requestAnimationFrame(loop);
 }
+function hurtPlayer(rawDmg) {
+  if (!player || player.invuln > 0) return;
 
+  let dmg = rawDmg * (100 / (100 + player.def));
+  dmg *= (1 - player.dmgReduce);
+  dmg = Math.max(1, dmg);
+
+  player.hp -= dmg;
+  player.hitFlash = 0.15;
+  burst(player.x, player.y, '#f87171', 5, 70);
+
+  if (player.hp <= 0) {
+    player.hp = 0;
+    mode = 'lost';
+    releaseAllInputs();
+  }
+}
 lastTime = performance.now();
 requestAnimationFrame(loop);
 
