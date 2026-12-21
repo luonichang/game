@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>修仙：三界割草</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;width:100%;height:100%;overflow:hidden;background:#080b10;
+    display:flex;align-items:center;justify-content:center;
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  canvas{
+    display:block;background:#101820;
+    width:min(100vw,177.78vh);
+    height:min(56.25vw,100vh);
+    box-shadow:0 20px 70px rgba(0,0,0,.85);
+  }
+  #tip{
+    position:fixed;left:0;right:0;bottom:8px;text-align:center;
+    color:#94a3b8;font-size:12px;pointer-events:none;display:none;
+  }
+  @media (orientation:portrait){ #tip{display:block} }
+</style>
+</head>
+<body>
+<canvas id="game" width="960" height="540"></canvas>
+<div id="tip">请横屏游玩</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   基础
+   ========================================================= */
+const W = 960, H = 540;
+const YS = 0.82;
+
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+cv.width = W * DPR;
+cv.height = H * DPR;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr.length ? arr[(Math.random() * arr.length) | 0] : null;
+const dist2 = (ax, ay, bx, by) => {
+  const dx = ax - bx, dy = ay - by;
+  return dx * dx + dy * dy;
+};
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function segCircleHit(x1, y1, x2, y2, cx, cy, r) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  if (len2 < 0.0001) return dist2(x1, y1, cx, cy) <= r * r;
+  let t = ((cx - x1) * dx + (cy - y1) * dy) / len2;
+  t = clamp(t, 0, 1);
+  const px = x1 + dx * t;
+  const py = y1 + dy * t;
+  return dist2(px, py, cx, cy) <= r * r;
+}
+
+function inCone(px, py, cx, cy, angle, range, spread) {
+  const dx = px - cx, dy = py - cy;
+  const d = Math.hypot(dx, dy);
+  if (d > range) return false;
+  const ang = Math.atan2(dy, dx);
+  let diff = Math.abs(ang - angle);
+  if (diff > Math.PI) diff = Math.PI * 2 - diff;
+  return diff <= spread / 2;
+}
+
+/* =========================================================
+   职业配置
+   ========================================================= */
+const CLASS_DEFS = {
+  sword: {
+    name:'剑修', short:'近战 · 高血高防',
+    desc:'近战劈砍，血量防御最高，攻击攻速偏低。10级可学剑气/御剑/破军斩。',
+    color:'#fbbf24', accent:'#f59e0b',
+    maxHp:290, def:14, atk:16, atkSpeed:0.95, range:108,
+    speed:168, crit:0.05, critDmg:1.5, lifesteal:0,
+    proj:'melee',
+    growth: { atk:2.2, hp:26, atkSpeed:0.018 }
+  },
+  mage: {
+    name:'法修', short:'中距 · 范围最大',
+    desc:'中距离法术伤害，范围最大，伤害中等，身板较脆。10级可学火球/雷链/冰霜新星。',
+    color:'#60a5fa', accent:'#3b82f6',
+    maxHp:175, def:6, atk:22, atkSpeed:1.05, range:275,
+    speed:166, crit:0.08, critDmg:1.6, lifesteal:0,
+    proj:'orb',
+    growth: { atk:3.2, hp:15, atkSpeed:0.024 }
+  },
+  archer: {
+    name:'弓修', short:'远程 · 高攻高速',
+    desc:'远距离速射，攻击攻速最高，但血量防御最低。10级可学多重箭/穿透箭/箭雨。',
+    color:'#4ade80', accent:'#22c55e',
+    maxHp:135, def:2, atk:28, atkSpeed:1.85, range:405,
+    speed:188, crit:0.15, critDmg:1.8, lifesteal:0,
+    proj:'arrow',
+    growth: { atk:3.8, hp:10, atkSpeed:0.045 }
+  }
+};
+
+const CLASS_SKILLS = {
+  sword: [
+    { id:'sword_wave', name:'剑气纵横', cd:5.0, color:'#fde68a', desc:'向前方释放一道穿透剑气，中距离高额伤害。' },
+    { id:'sword_orbit', name:'御剑环绕', cd:8.0, color:'#67e8f9', desc:'召唤飞剑环绕自身，持续伤害周围敌人。' },
+    { id:'sword_slash', name:'破军斩', cd:7.0, color:'#fb7185', desc:'前方大范围扇形重斩，瞬间重创敌群。' }
+  ],
+  mage: [
+    { id:'mage_fireball', name:'炎爆火球', cd:5.0, color:'#fb923c', desc:'发射爆炸火球，落点造成范围伤害。' },
+    { id:'mage_chain', name:'连锁闪电', cd:6.0, color:'#a5b4fc', desc:'闪电在附近多个敌人间跳跃。' },
+    { id:'mage_nova', name:'冰霜新星', cd:8.0, color:'#67e8f9', desc:'以自身为中心释放冰霜，伤害并减速周围敌人。' }
+  ],
+  archer: [
+    { id:'archer_multi', name:'多重箭', cd:4.5, color:'#86efac', desc:'一次扇形射出多支箭矢，覆盖前方。' },
+    { id:'archer_pierce', name:'穿透箭', cd:5.5, color:'#a7f3d0', desc:'射出一支高速穿透箭，贯穿直线敌人。' },
+    { id:'archer_rain', name:'箭雨', cd:7.5, color:'#bbf7d0', desc:'在目标区域降下多轮箭雨，持续打击。' }
+  ]
+};
+
+/* =========================================================
+   地图配置
+   ========================================================= */
+const MAP_DEFS = [
+  {
+    id:0, name:'荒原古矿', difficulty:'简单',
+    w:5200, h:3400,
+    bg:'#1d241c', gridA:'#263022', gridB:'#2b3626',
+    territoryBg:'#2a1616', territoryGridA:'#3a1d1d', territoryGridB:'#421f1f',
+    accent:'#a3e635',
+    bossX:4100, bossY:1700,
+    territor
