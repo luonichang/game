@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -34,9 +33,6 @@
 (() => {
 'use strict';
 
-/* =========================================================
-   基础
-   ========================================================= */
 const W = 960, H = 540;
 const YS = 0.82;
 
@@ -85,11 +81,7 @@ function inCone(px, py, cx, cy, angle, range, spread) {
   if (diff > Math.PI) diff = Math.PI * 2 - diff;
   return diff <= spread / 2;
 }
-
-/* =========================================================
-   职业配置
-   ========================================================= */
-const CLASS_DEFS = {
+ const CLASS_DEFS = {
   sword: {
     name:'剑修', short:'近战 · 高血高防',
     desc:'近战劈砍，血量防御最高，攻击攻速偏低。10级可学剑气/御剑/破军斩。',
@@ -137,9 +129,6 @@ const CLASS_SKILLS = {
   ]
 };
 
-/* =========================================================
-   地图配置
-   ========================================================= */
 const MAP_DEFS = [
   {
     id:0, name:'荒原古矿', difficulty:'简单',
@@ -148,4 +137,3406 @@ const MAP_DEFS = [
     territoryBg:'#2a1616', territoryGridA:'#3a1d1d', territoryGridB:'#421f1f',
     accent:'#a3e635',
     bossX:4100, bossY:1700,
-    territor
+    territoryR:500,
+    bossName:'山魈妖王',
+    bossHp:3600, bossDmg:28, bossSpeed:64,
+    monsterMul:1.0,
+    pool:[
+      {type:'wolf',  name:'妖狼',     hp:72, dmg:10, spd:80, r:18, exp:8,  color:'#9ca3af', ranged:false},
+      {type:'rogue', name:'邪修小妖', hp:96, dmg:13, spd:66, r:19, exp:10, color:'#c084fc', ranged:false},
+      {type:'ghost', name:'游魂',     hp:42, dmg:8,  spd:62, r:15, exp:7,  color:'#93c5fd', ranged:true, attackRange:300, projSpeed:230}
+    ]
+  },
+  {
+    id:1, name:'幽冥古墓', difficulty:'普通',
+    w:5800, h:3800,
+    bg:'#171b26', gridA:'#202637', gridB:'#252c40',
+    territoryBg:'#261723', territoryGridA:'#361c33', territoryGridB:'#3e1f3b',
+    accent:'#818cf8',
+    bossX:4550, bossY:1900,
+    territoryR:560,
+    bossName:'幽冥尸王',
+    bossHp:9200, bossDmg:52, bossSpeed:68,
+    monsterMul:1.85,
+    pool:[
+      {type:'corpse', name:'铁甲尸', hp:112, dmg:17, spd:62, r:20, exp:12, color:'#94a3b8', ranged:false},
+      {type:'wraith', name:'厉鬼',   hp:86,  dmg:15, spd:76, r:18, exp:10, color:'#a78bfa', ranged:false},
+      {type:'bat',    name:'血蝠',   hp:36,  dmg:8,  spd:100,r:14, exp:8,  color:'#f87171', ranged:true, attackRange:250, projSpeed:260},
+      {type:'bone',   name:'骨弓手', hp:52,  dmg:12, spd:58, r:17, exp:10, color:'#e5e7eb', ranged:true, attackRange:340, projSpeed:280}
+    ]
+  },
+  {
+    id:2, name:'血海魔渊', difficulty:'困难',
+    w:6400, h:4200,
+    bg:'#1f1216', gridA:'#2b171d', gridB:'#331b22',
+    territoryBg:'#321018', territoryGridA:'#45151f', territoryGridB:'#4e1722',
+    accent:'#fb7185',
+    bossX:5000, bossY:2100,
+    territoryR:700,
+    bossName:'天魔尊 · 最终Boss',
+    bossHp:20500, bossDmg:88, bossSpeed:74,
+    monsterMul:3.0,
+    pool:[
+      {type:'demon',  name:'天魔兵', hp:135, dmg:21, spd:80, r:19, exp:14, color:'#fb7185', ranged:false},
+      {type:'asura',  name:'修罗',   hp:168, dmg:25, spd:74, r:21, exp:16, color:'#f97316', ranged:false},
+      {type:'devour', name:'吞魂兽', hp:58,  dmg:13, spd:98, r:16, exp:12, color:'#c084fc', ranged:true, attackRange:290, projSpeed:290},
+      {type:'hexer',  name:'魔箭手', hp:66,  dmg:16, spd:66, r:17, exp:13, color:'#fde047', ranged:true, attackRange:360, projSpeed:310}
+    ]
+  }
+];
+ const UPGRADES = [
+  {id:'atk',      name:'攻击力',   desc:'攻击 +15%',        color:'#f87171', w:{sword:1,mage:1.4,archer:1.5}},
+  {id:'hp',       name:'生命上限', desc:'上限 +25% 并回血', color:'#4ade80', w:{sword:1.6,mage:0.9,archer:0.7}},
+  {id:'speed',    name:'移动速度', desc:'移速 +10%',        color:'#38bdf8', w:{sword:1,mage:1.1,archer:1.3}},
+  {id:'lifesteal',name:'吸血',     desc:'吸血 +4%',         color:'#fb7185', w:{sword:1.8,mage:0.8,archer:0.8}},
+  {id:'crit',     name:'暴击率',   desc:'暴击率 +6%',       color:'#fbbf24', w:{sword:0.9,mage:1,archer:1.8}},
+  {id:'critdmg',  name:'暴击伤害', desc:'暴伤 +25%',        color:'#f59e0b', w:{sword:1,mage:1,archer:1.7}},
+  {id:'atkspd',   name:'攻击速度', desc:'攻速 +12%',        color:'#a3e635', w:{sword:1.1,mage:1.2,archer:1.6}},
+  {id:'range',    name:'攻击范围', desc:'范围 +12%',        color:'#c084fc', w:{sword:1.1,mage:1.6,archer:1.1}},
+  {id:'def',      name:'防御减伤', desc:'减伤 +6%',         color:'#94a3b8', w:{sword:1.8,mage:0.9,archer:0.6}},
+  {id:'regen',    name:'每秒回血', desc:'每秒回血 +1.5',    color:'#34d399', w:{sword:1.3,mage:1.2,archer:0.8}},
+  {id:'exp',      name:'经验加成', desc:'经验获取 +15%',    color:'#fde047', w:{sword:1,mage:1.2,archer:1}},
+  {id:'pickup',   name:'拾取范围', desc:'拾取范围 +25%',    color:'#fbbf24', w:{sword:1,mage:1.1,archer:1.2}}
+];
+
+let mode = 'title';
+let chosenClass = null;
+let mapIndex = 0;
+let mapDef = MAP_DEFS[0];
+
+let player = null;
+let cam = { x: 0, y: 0 };
+let enemies = [];
+let boss = null;
+let projectiles = [];
+let enemyProjectiles = [];
+let expOrbs = [];
+let particles = [];
+let floatTexts = [];
+let pendingHits = [];
+let lightnings = [];
+
+let obstacles = [];
+let decals = [];
+
+let portal = null;
+let bossDefeated = false;
+let postBossTimer = 0;
+let enrageActive = false;
+let enrageWarned = false;
+
+let spawnTimer = 0;
+let mapTime = 0;
+let lastTime = 0;
+let gameTime = 0;
+
+let levelQueue = 0;
+let currentOptions = [];
+let currentSkills = [];
+let stats = { kills: 0 };
+
+const stick = {
+  active:false, pointerId:null,
+  bx:104, by:H-104, r:48,
+  dx:0, dy:0
+};
+const attackBtn = {
+  active:false, pointerId:null,
+  x:W-98, y:H-98, r:46
+};
+const skillBtn = {
+  active:false, pointerId:null,
+  x:W-194, y:H-98, r:38,
+  pressFlash: 0
+};
+let keys = {};
+ function generateTerrain() {
+  obstacles = [];
+  decals = [];
+
+  const w = mapDef.w, h = mapDef.h;
+  const bossR = mapDef.territoryR;
+  const spawnX = w * 0.25, spawnY = h * 0.55;
+
+  const bigCount = 16;
+  for (let i = 0; i < bigCount; i++) {
+    let tries = 0;
+    while (tries < 50) {
+      tries++;
+      const x = rand(350, w - 350);
+      const y = rand(350, h - 350);
+      const r = rand(120, 190);
+
+      if (dist2(x, y, spawnX, spawnY) < 420 * 420) continue;
+      if (dist2(x, y, mapDef.bossX, mapDef.bossY) < (bossR + 240) * (bossR + 240)) continue;
+      if (obstacles.some(o => dist2(x, y, o.x, o.y) < (o.r + r + 180) * (o.r + r + 180))) continue;
+
+      obstacles.push({ x, y, r, type:'hill', big:true });
+      break;
+    }
+  }
+
+  const smallCount = 42;
+  for (let i = 0; i < smallCount; i++) {
+    let tries = 0;
+    while (tries < 50) {
+      tries++;
+      const x = rand(130, w - 130);
+      const y = rand(130, h - 130);
+      const r = rand(34, 62);
+
+      if (dist2(x, y, spawnX, spawnY) < 260 * 260) continue;
+      if (dist2(x, y, mapDef.bossX, mapDef.bossY) < (bossR + 140) * (bossR + 140)) continue;
+      if (obstacles.some(o => dist2(x, y, o.x, o.y) < (o.r + r + 80) * (o.r + r + 80))) continue;
+
+      obstacles.push({ x, y, r, type:'rock', big:false });
+      break;
+    }
+  }
+
+  const treeCount = 70;
+  for (let i = 0; i < treeCount; i++) {
+    let tries = 0;
+    while (tries < 50) {
+      tries++;
+      const x = rand(90, w - 90);
+      const y = rand(90, h - 90);
+      const r = rand(20, 30);
+
+      if (dist2(x, y, spawnX, spawnY) < 220 * 220) continue;
+      if (dist2(x, y, mapDef.bossX, mapDef.bossY) < (bossR + 90) * (bossR + 90)) continue;
+      if (obstacles.some(o => dist2(x, y, o.x, o.y) < (o.r + r + 26) * (o.r + r + 26))) continue;
+
+      obstacles.push({ x, y, r, type:'tree', big:false });
+      break;
+    }
+  }
+
+  const flowerCount = 180;
+  for (let i = 0; i < flowerCount; i++) {
+    const x = rand(40, w - 40);
+    const y = rand(40, h - 40);
+    if (obstacles.some(o => dist2(x, y, o.x, o.y) < (o.r + 20) * (o.r + 20))) continue;
+    decals.push({
+      x, y,
+      kind: Math.random() < 0.5 ? 'flower' : 'grass',
+      color: pick(['#f472b6','#fde047','#a78bfa','#fb923c','#86efac']),
+      s: rand(0.7, 1.2)
+    });
+  }
+}
+
+function inTerritory(x, y) {
+  return dist2(x, y, mapDef.bossX, mapDef.bossY) <= mapDef.territoryR * mapDef.territoryR;
+}
+
+function resolveObstacles(x, y, r) {
+  let nx = x, ny = y;
+  for (const o of obstacles) {
+    const dx = nx - o.x;
+    const dy = ny - o.y;
+    const minD = o.r + r;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < minD * minD && d2 > 0.0001) {
+      const d = Math.sqrt(d2);
+      const push = minD - d;
+      nx += (dx / d) * push;
+      ny += (dy / d) * push;
+    }
+  }
+  nx = clamp(nx, r, mapDef.w - r);
+  ny = clamp(ny, r, mapDef.h - r);
+  return { x:nx, y:ny };
+}
+
+function blockedByObstacle(x1, y1, x2, y2) {
+  for (const o of obstacles) {
+    const rr = o.type === 'tree' ? o.r * 0.55 : o.r;
+    if (segCircleHit(x1, y1, x2, y2, o.x, o.y, rr)) return true;
+  }
+  return false;
+}
+ function resetRun() {
+  mapIndex = 0;
+  mapDef = MAP_DEFS[0];
+  loadMap(0, true);
+}
+
+function loadMap(idx, freshPlayer) {
+  mapIndex = idx;
+  mapDef = MAP_DEFS[idx];
+
+  generateTerrain();
+
+  if (freshPlayer) {
+    const c = CLASS_DEFS[chosenClass];
+    player = {
+      classId: chosenClass,
+      x: mapDef.w * 0.25,
+      y: mapDef.h * 0.55,
+      r: 20,
+      hp: c.maxHp, maxHp: c.maxHp,
+      def: c.def, dmgReduce: 0,
+      atk: c.atk,
+      atkSpeed: c.atkSpeed,
+      range: c.range,
+      speed: c.speed,
+      crit: c.crit,
+      critDmg: c.critDmg,
+      lifesteal: c.lifesteal,
+      regen: 0,
+      expMul: 1,
+      pickup: 105,
+      level: 1,
+      exp: 0,
+      expNext: 30,
+      attackCd: 0,
+      facingX: 1,
+      facingY: 0,
+      hitFlash: 0,
+      walk: 0,
+      invuln: 1.0,
+      skillId: null,
+      skillCd: 0,
+      orbitTimer: 0,
+      orbitTick: 0
+    };
+    stats = { kills: 0 };
+    levelQueue = 0;
+    gameTime = 0;
+  } else {
+    player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.45);
+    player.x = mapDef.w * 0.25;
+    player.y = mapDef.h * 0.55;
+    player.invuln = 1.5;
+  }
+
+  const fixed = resolveObstacles(player.x, player.y, player.r);
+  player.x = fixed.x;
+  player.y = fixed.y;
+
+  enemies = [];
+  projectiles = [];
+  enemyProjectiles = [];
+  expOrbs = [];
+  particles = [];
+  floatTexts = [];
+  pendingHits = [];
+  lightnings = [];
+  portal = null;
+  bossDefeated = false;
+  postBossTimer = 0;
+  enrageActive = false;
+  enrageWarned = false;
+  spawnTimer = 0.8;
+  mapTime = 0;
+
+  const b = mapDef;
+  boss = {
+    x: b.bossX, y: b.bossY,
+    homeX: b.bossX, homeY: b.bossY,
+    r: 46,
+    name: b.bossName,
+    hp: b.bossHp,
+    maxHp: b.bossHp,
+    dmg: b.bossDmg,
+    speed: b.bossSpeed,
+    exp: 120,
+    alive: true,
+    dead: false,
+    engaged: false,
+    enraged: false,
+    hitFlash: 0,
+    walk: 0,
+    attackCd: 0,
+    lastHitTime: -99,
+    isBoss: true,
+    smallCd: 1.8,
+    bigCd: 4.5,
+    attackState: null
+  };
+
+  mode = 'playing';
+  releaseAllInputs();
+}
+
+function worldToScreen(wx, wy) {
+  return {
+    x: (wx - cam.x) + W / 2,
+    y: (wy - cam.y) * YS + H / 2
+  };
+}
+
+function updateCamera(dt) {
+  if (!player) return;
+  const tx = clamp(player.x, W / 2, mapDef.w - W / 2);
+  const ty = clamp(player.y, (H / 2) / YS, mapDef.h - (H / 2) / YS);
+  cam.x += (tx - cam.x) * Math.min(1, dt * 8);
+  cam.y += (ty - cam.y) * Math.min(1, dt * 8);
+}
+ function addFloat(x, y, text, color = '#fff') {
+  if (floatTexts.length > 60) floatTexts.shift();
+  floatTexts.push({ x, y, text, color, life: 1.05, maxLife: 1.05, vy: -30 });
+}
+
+function burst(x, y, color, count = 8, spd = 130) {
+  const n = Math.min(count, 24);
+  for (let i = 0; i < n; i++) {
+    if (particles.length > 360) break;
+    const a = Math.random() * Math.PI * 2;
+    const s = spd * (0.3 + Math.random() * 0.85);
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s - 30,
+      life: rand(0.3, 0.7),
+      maxLife: 0.7,
+      color,
+      size: rand(2, 5)
+    });
+  }
+}
+
+function expNeed(level) {
+  return Math.floor(28 + (level - 1) * 20 + Math.pow(level - 1, 1.8) * 4);
+}
+
+function growOnLevelUp() {
+  const g = CLASS_DEFS[player.classId].growth;
+  player.atk += g.atk;
+  player.maxHp = Math.round(player.maxHp + g.hp);
+  player.atkSpeed = Math.min(4.2, player.atkSpeed + g.atkSpeed);
+  player.hp = player.maxHp;
+}
+
+function addExp(v) {
+  if (!player) return;
+  player.exp += v * player.expMul;
+
+  let upgrades = 0;
+  while (player.exp >= player.expNext && upgrades < 5) {
+    player.exp -= player.expNext;
+    player.level++;
+    player.expNext = expNeed(player.level);
+    growOnLevelUp();
+    levelQueue++;
+    upgrades++;
+  }
+
+  if (levelQueue > 3) levelQueue = 3;
+
+  if (levelQueue > 0 && mode === 'playing') {
+    openLevelUp();
+  } else if (mode === 'playing') {
+    maybeOpenSkillSelect();
+  }
+}
+
+function openLevelUp() {
+  mode = 'levelup';
+  releaseAllInputs();
+  currentOptions = rollOptions();
+  if (!currentOptions.length) {
+    mode = 'playing';
+    levelQueue = 0;
+  }
+}
+
+function maybeOpenSkillSelect() {
+  if (!player) return;
+  if (player.level >= 10 && !player.skillId && levelQueue === 0 && mode === 'playing') {
+    mode = 'skillselect';
+    releaseAllInputs();
+    currentSkills = CLASS_SKILLS[player.classId] || [];
+    if (!currentSkills.length) {
+      mode = 'playing';
+    }
+  }
+}
+
+function rollOptions() {
+  const cid = player.classId;
+  const pool = UPGRADES.map(u => ({
+    u,
+    weight: (u.w[cid] || 1)
+  }));
+  const res = [];
+  for (let i = 0; i < 3 && pool.length; i++) {
+    let total = pool.reduce((s, p) => s + p.weight, 0);
+    if (total <= 0) break;
+    let r = Math.random() * total;
+    let idx = 0;
+    for (let j = 0; j < pool.length; j++) {
+      r -= pool[j].weight;
+      if (r <= 0) { idx = j; break; }
+    }
+    res.push(pool[idx].u);
+    pool.splice(idx, 1);
+  }
+  return res;
+}
+
+function applyUpgrade(id) {
+  if (!player) return;
+  switch (id) {
+    case 'atk': player.atk *= 1.15; break;
+    case 'hp':
+      player.maxHp = Math.round(player.maxHp * 1.25);
+      player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.25));
+      break;
+    case 'speed': player.speed *= 1.10; break;
+    case 'lifesteal': player.lifesteal = Math.min(0.6, player.lifesteal + 0.04); break;
+    case 'crit': player.crit = Math.min(0.85, player.crit + 0.06); break;
+    case 'critdmg': player.critDmg += 0.25; break;
+    case 'atkspd': player.atkSpeed = Math.min(4.2, player.atkSpeed * 1.12); break;
+    case 'range': player.range *= 1.12; break;
+    case 'def': player.dmgReduce = Math.min(0.65, player.dmgReduce + 0.06); break;
+    case 'regen': player.regen += 1.5; break;
+    case 'exp': player.expMul *= 1.15; break;
+    case 'pickup': player.pickup *= 1.25; break;
+  }
+
+  levelQueue = Math.max(0, levelQueue - 1);
+  if (levelQueue > 0) {
+    currentOptions = rollOptions();
+    if (!currentOptions.length) {
+      levelQueue = 0;
+      mode = 'playing';
+      maybeOpenSkillSelect();
+    }
+  } else {
+    mode = 'playing';
+    maybeOpenSkillSelect();
+  }
+}
+
+function chooseSkill(id) {
+  if (!player) return;
+  const def = (CLASS_SKILLS[player.classId] || []).find(s => s.id === id);
+  if (!def) return;
+  player.skillId = id;
+  player.skillCd = 0.4;
+  mode = 'playing';
+  addFloat(player.x, player.y - 50, `学会 ${def.name}`, def.color);
+  burst(player.x, player.y, def.color, 18, 160);
+}
+ function spawnEnemy() {
+  if (!player) return;
+  if (enemies.length > 90) return;
+  if (inTerritory(player.x, player.y)) return;
+
+  const def = pick(mapDef.pool);
+  if (!def) return;
+
+  let x, y, tries = 0;
+  do {
+    x = rand(60, mapDef.w - 60);
+    y = rand(60, mapDef.h - 60);
+    tries++;
+    if (inTerritory(x, y)) continue;
+    if (dist2(x, y, player.x, player.y) < 300 * 300) continue;
+    let hitObs = false;
+    for (const o of obstacles) {
+      if (dist2(x, y, o.x, o.y) < (o.r + def.r + 12) * (o.r + def.r + 12)) {
+        hitObs = true;
+        break;
+      }
+    }
+    if (hitObs) continue;
+    break;
+  } while (tries < 45);
+  if (tries >= 45) return;
+
+  const eliteCount = enemies.reduce((n, e) => n + (e.elite ? 1 : 0), 0);
+  const isElite = mapTime > 12 && eliteCount < 2 && Math.random() < 0.10;
+
+  const timeMul = 1 + mapTime / 100 * 0.30;
+  const enrageMul = enrageActive ? 3.0 : 1;
+  const eliteHpMul = isElite ? 3.0 : 1;
+  const eliteDmgMul = isElite ? 1.5 : 1;
+
+  const hp = Math.round(def.hp * mapDef.monsterMul * timeMul * enrageMul * eliteHpMul);
+  const dmg = Math.round(def.dmg * mapDef.monsterMul * timeMul * (enrageActive ? 2.0 : 1) * eliteDmgMul);
+  const speed = def.spd * (enrageActive ? 1.3 : 1) * (isElite ? 0.92 : 1);
+  const attackSpeedMul = (enrageActive ? 1.6 : 1) * (isElite ? 1.2 : 1);
+
+  enemies.push({
+    x, y,
+    homeX: x, homeY: y,
+    r: Math.round(def.r * (isElite ? 1.25 : 1)),
+    type: def.type,
+    name: isElite ? '精英·' + def.name : def.name,
+    hp, maxHp: hp,
+    dmg,
+    speed,
+    attackSpeedMul,
+    exp: Math.round(def.exp * (isElite ? 2.5 : 1)),
+    color: def.color,
+    walk: Math.random() * 6,
+    hitFlash: 0,
+    attackCd: 0,
+    slow: 0,
+    enraged: enrageActive,
+    aggroRange: rand(380, 460),
+    wanderAngle: rand(0, Math.PI * 2),
+    wanderTimer: rand(1.5, 4.5),
+    ranged: !!def.ranged,
+    attackRange: def.attackRange || 280,
+    projSpeed: def.projSpeed || 240,
+    shootCd: rand(0.8, 1.8),
+    elite: isElite,
+    eliteSkillType: isElite ? (Math.random() < 0.5 ? 'barrage' : 'dash') : null,
+    eliteSkillCd: isElite ? rand(1.8, 3.5) : 0,
+    eliteWindup: 0,
+    dashTimer: 0,
+    dashDirX: 0,
+    dashDirY: 0,
+    dashHit: false
+  });
+}
+
+function damageEnemy(e, dmg, isCrit) {
+  if (!e || e.dead) return;
+  if (e.isBoss && !e.engaged) return;
+  if (e.isBoss && !inTerritory(player.x, player.y)) return;
+
+  e.hp -= dmg;
+  e.hitFlash = 0.1;
+  if (e.isBoss) e.lastHitTime = mapTime;
+  if (isCrit) addFloat(e.x, e.y - 25, '暴击 ' + Math.round(dmg), '#fbbf24');
+
+  if (e.hp <= 0) {
+    e.dead = true;
+    if (e.isBoss) e.alive = false;
+    stats.kills++;
+    burst(e.x, e.y, e.enraged ? '#f87171' : (e.elite ? '#fde047' : '#a3e635'),
+      e.isBoss ? 24 : (e.elite ? 14 : 7), e.isBoss ? 220 : (e.elite ? 160 : 110));
+
+    const n = e.isBoss ? 12 : (e.elite ? 3 : 1);
+    for (let i = 0; i < n; i++) {
+      if (expOrbs.length > 260) break;
+      expOrbs.push({
+        x: e.x + rand(-18, 18),
+        y: e.y + rand(-18, 18),
+        vx: rand(-45, 45),
+        vy: rand(-45, 45),
+        value: e.isBoss ? Math.ceil(e.exp * 0.6) : Math.ceil(e.exp / n),
+        r: e.isBoss ? 7 : (e.elite ? 5 : 4),
+        dead: false
+      });
+    }
+
+    if (e.isBoss) onBossDefeated();
+  }
+}
+
+function onBossDefeated() {
+  bossDefeated = true;
+
+  if (mapIndex >= MAP_DEFS.length - 1) {
+    mode = 'won';
+    releaseAllInputs();
+    return;
+  }
+
+  postBossTimer = 60;
+  enrageActive = false;
+  enrageWarned = false;
+
+  portal = {
+    x: boss.x,
+    y: boss.y,
+    r: 36,
+    pulse: 0
+  };
+
+  addFloat(boss.x, boss.y - 80, '传送门已开启！60秒后魔物狂暴', '#fde047');
+  burst(boss.x, boss.y, '#fde047', 26, 220);
+}
+
+function triggerEnrage() {
+  enrageActive = true;
+  if (enrageWarned) return;
+  enrageWarned = true;
+  addFloat(player.x, player.y - 60, '魔物狂暴！尽快传送！', '#f87171');
+
+  for (const e of enemies) {
+    if (e.dead) continue;
+    e.enraged = true;
+    e.dmg = Math.round(e.dmg * 1.8);
+    e.speed *= 1.3;
+    e.attackSpeedMul *= 1.5;
+  }
+}
+ function updatePlayer(dt) {
+  if (!player) return;
+
+  player.invuln = Math.max(0, player.invuln - dt);
+  player.hitFlash = Math.max(0, player.hitFlash - dt);
+  player.attackCd = Math.max(0, player.attackCd - dt);
+  if (player.skillCd > 0) player.skillCd = Math.max(0, player.skillCd - dt);
+  if (skillBtn.pressFlash > 0) skillBtn.pressFlash = Math.max(0, skillBtn.pressFlash - dt);
+
+  if (player.regen > 0 && player.hp < player.maxHp) {
+    player.hp = Math.min(player.maxHp, player.hp + player.regen * dt);
+  }
+
+  let mx = stick.dx;
+  let my = stick.dy;
+
+  if (keys['w'] || keys['arrowup']) my -= 1;
+  if (keys['s'] || keys['arrowdown']) my += 1;
+  if (keys['a'] || keys['arrowleft']) mx -= 1;
+  if (keys['d'] || keys['arrowright']) mx += 1;
+
+  const len = Math.hypot(mx, my);
+  if (len > 0.08) {
+    mx /= len;
+    my /= len;
+    const nx = player.x + mx * player.speed * dt;
+    const ny = player.y + my * player.speed * dt;
+    const fixed = resolveObstacles(nx, ny, player.r);
+    player.x = fixed.x;
+    player.y = fixed.y;
+    player.walk += dt * 8;
+    if (Math.abs(mx) > 0.1) player.facingX = mx > 0 ? 1 : -1;
+    if (Math.abs(my) > 0.1) player.facingY = my > 0 ? 1 : -1;
+  }
+
+  const wantAttack = attackBtn.active || keys[' '] || keys['j'];
+  if (wantAttack && player.attackCd <= 0) {
+    performAttack();
+  }
+
+  if (player.orbitTimer > 0) {
+    player.orbitTimer -= dt;
+    player.orbitTick -= dt;
+    if (player.orbitTick <= 0) {
+      player.orbitTick = 0.28;
+      applyPlayerAreaDamage(player.x, player.y, 98, player.atk * 0.55, 0, '#67e8f9', false);
+    }
+  }
+}
+
+function nearestEnemyInRange(range) {
+  if (!player) return null;
+  let best = null;
+  let bestD2 = range * range;
+
+  const playerInTerr = inTerritory(player.x, player.y);
+
+  for (const e of enemies) {
+    if (e.dead) continue;
+    if (playerInTerr !== inTerritory(e.x, e.y)) continue;
+    const d2 = dist2(player.x, player.y, e.x, e.y);
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      best = e;
+    }
+  }
+
+  if (boss && boss.alive && boss.engaged && playerInTerr) {
+    const d2 = dist2(player.x, player.y, boss.x, boss.y);
+    if (d2 < bestD2) {
+      best = boss;
+    }
+  }
+
+  return best;
+}
+
+function calcDamage(base) {
+  const crit = Math.random() < player.crit;
+  const dmg = base * (crit ? player.critDmg : 1);
+  return { dmg, crit };
+}
+
+function performAttack() {
+  if (!player) return;
+  const c = CLASS_DEFS[player.classId];
+  const target = nearestEnemyInRange(player.range + 28);
+
+  let dirX = player.facingX;
+  let dirY = player.facingY;
+
+  if (target) {
+    const dx = target.x - player.x;
+    const dy = target.y - player.y;
+    const len = Math.hypot(dx, dy) || 1;
+    dirX = dx / len;
+    dirY = dy / len;
+    if (Math.abs(dirX) > 0.1) player.facingX = dirX > 0 ? 1 : -1;
+    player.facingY = dirY > 0 ? 1 : -1;
+  } else if (Math.hypot(stick.dx, stick.dy) > 0.15) {
+    const len = Math.hypot(stick.dx, stick.dy) || 1;
+    dirX = stick.dx / len;
+    dirY = stick.dy / len;
+  }
+
+  player.attackCd = 1 / Math.max(0.25, player.atkSpeed);
+
+  const playerInTerr = inTerritory(player.x, player.y);
+
+  if (c.proj === 'melee') {
+    const hitRange = player.range + 20;
+    const hitArc = 1.15;
+    const baseAngle = Math.atan2(dirY, dirX);
+
+    const allTargets = [...enemies];
+    if (boss && boss.alive && boss.engaged && playerInTerr) allTargets.push(boss);
+
+    for (const e of allTargets) {
+      if (e.dead) continue;
+      if (playerInTerr !== inTerritory(e.x, e.y)) continue;
+
+      const dx = e.x - player.x;
+      const dy = e.y - player.y;
+      const d = Math.hypot(dx, dy);
+      if (d > hitRange + e.r) continue;
+      if (blockedByObstacle(player.x, player.y, e.x, e.y)) continue;
+
+      const ang = Math.atan2(dy, dx);
+      let diff = Math.abs(ang - baseAngle);
+      if (diff > Math.PI) diff = Math.PI * 2 - diff;
+      if (diff <= hitArc / 2 + 0.15) {
+        const { dmg, crit } = calcDamage(player.atk);
+        damageEnemy(e, dmg, crit);
+        if (player.lifesteal > 0) {
+          player.hp = Math.min(player.maxHp, player.hp + dmg * player.lifesteal);
+        }
+      }
+    }
+
+    particles.push({
+      x: player.x, y: player.y,
+      vx: dirX * 90, vy: dirY * 90,
+      life: 0.18, maxLife: 0.18,
+      color: '#fde68a', size: 18, custom:'slash',
+      angle: baseAngle
+    });
+  } else if (c.proj === 'orb') {
+    projectiles.push({
+      x: player.x + dirX * 18,
+      y: player.y + dirY * 18,
+      vx: dirX * 430,
+      vy: dirY * 430,
+      r: 11,
+      dmg: player.atk,
+      life: 1.2,
+      maxLife: 1.2,
+      color: '#60a5fa',
+      kind: 'orb',
+      aoe: 62,
+      pierce: false,
+      hitSet: null,
+      dead: false
+    });
+  } else {
+    projectiles.push({
+      x: player.x + dirX * 20,
+      y: player.y + dirY * 20,
+      vx: dirX * 640,
+      vy: dirY * 640,
+      r: 6,
+      dmg: player.atk,
+      life: 0.9,
+      maxLife: 0.9,
+      color: '#4ade80',
+      kind: 'arrow',
+      aoe: 0,
+      pierce: false,
+      hitSet: null,
+      dead: false
+    });
+  }
+}
+ function tryCastSkill() {
+  if (!player || !player.skillId) return;
+  if (player.skillCd > 0) {
+    addFloat(player.x, player.y - 42, '技能冷却中', '#94a3b8');
+    return;
+  }
+
+  const def = (CLASS_SKILLS[player.classId] || []).find(s => s.id === player.skillId);
+  if (!def) return;
+
+  const target = nearestEnemyInRange(520);
+  if (!target) {
+    addFloat(player.x, player.y - 42, '范围内没有敌人', '#94a3b8');
+    return;
+  }
+
+  castPlayerSkill(player.skillId);
+  player.skillCd = def.cd;
+  skillBtn.pressFlash = 0.18;
+}
+
+function castPlayerSkill(id) {
+  const target = nearestEnemyInRange(520);
+  let dirX = player.facingX;
+  let dirY = player.facingY;
+
+  if (target) {
+    const dx = target.x - player.x;
+    const dy = target.y - player.y;
+    const len = Math.hypot(dx, dy) || 1;
+    dirX = dx / len;
+    dirY = dy / len;
+  }
+
+  const def = (CLASS_SKILLS[player.classId] || []).find(s => s.id === id);
+  const color = def ? def.color : '#fff';
+
+  if (id === 'sword_wave') {
+    projectiles.push({
+      x: player.x + dirX * 26,
+      y: player.y + dirY * 26,
+      vx: dirX * 540,
+      vy: dirY * 540,
+      r: 24,
+      dmg: player.atk * 1.65,
+      life: 1.1,
+      maxLife: 1.1,
+      color: '#fde68a',
+      kind: 'swordwave',
+      aoe: 0,
+      pierce: true,
+      hitSet: new Set(),
+      dead: false
+    });
+  } else if (id === 'sword_orbit') {
+    player.orbitTimer = 4.2;
+    player.orbitTick = 0.1;
+    addFloat(player.x, player.y - 45, '御剑环绕', color);
+  } else if (id === 'sword_slash') {
+    const angle = Math.atan2(dirY, dirX);
+    applyPlayerConeDamage(player.x, player.y, angle, 205, 1.5, player.atk * 2.15);
+    particles.push({
+      x: player.x, y: player.y,
+      vx: 0, vy: 0,
+      life: 0.28, maxLife: 0.28,
+      color: '#fde68a', size: 30, custom:'slashBig',
+      angle
+    });
+    burst(player.x + dirX * 50, player.y + dirY * 50, '#fde68a', 18, 180);
+  } else if (id === 'mage_fireball') {
+    projectiles.push({
+      x: player.x + dirX * 22,
+      y: player.y + dirY * 22,
+      vx: dirX * 410,
+      vy: dirY * 410,
+      r: 16,
+      dmg: player.atk * 1.85,
+      life: 1.25,
+      maxLife: 1.25,
+      color: '#fb923c',
+      kind: 'orb',
+      aoe: 92,
+      pierce: false,
+      hitSet: null,
+      dead: false
+    });
+  } else if (id === 'mage_chain') {
+    const targets = [];
+    const playerInTerr = inTerritory(player.x, player.y);
+    for (const e of enemies) {
+      if (e.dead) continue;
+      if (playerInTerr !== inTerritory(e.x, e.y)) continue;
+      const d = Math.hypot(e.x - player.x, e.y - player.y);
+      if (d <= 460) targets.push({ e, d });
+    }
+    targets.sort((a, b) => a.d - b.d);
+    const chosen = targets.slice(0, 5).map(t => t.e);
+    if (boss && boss.alive && boss.engaged && playerInTerr) {
+      const d = Math.hypot(boss.x - player.x, boss.y - player.y);
+      if (d <= 460) chosen.push(boss);
+    }
+
+    let prevX = player.x, prevY = player.y;
+    for (const e of chosen) {
+      const { dmg, crit } = calcDamage(player.atk * 1.1);
+      damageEnemy(e, dmg, crit);
+      lightnings.push({
+        x1: prevX, y1: prevY,
+        x2: e.x, y2: e.y,
+        life: 0.22, maxLife: 0.22
+      });
+      prevX = e.x;
+      prevY = e.y;
+    }
+    if (chosen.length) {
+      if (player.lifesteal > 0) {
+        player.hp = Math.min(player.maxHp, player.hp + player.atk * 1.1 * player.lifesteal * 0.5);
+      }
+      burst(player.x, player.y, '#a5b4fc', 10, 150);
+    }
+  } else if (id === 'mage_nova') {
+    applyPlayerAreaDamage(player.x, player.y, 225, player.atk * 1.25, 2.6, '#67e8f9', true);
+    particles.push({
+      x: player.x, y: player.y,
+      vx: 0, vy: 0,
+      life: 0.5, maxLife: 0.5,
+      color: '#67e8f9', size: 225, custom:'ring'
+    });
+  } else if (id === 'archer_multi') {
+    const base = Math.atan2(dirY, dirX);
+    const count = 5;
+    for (let i = 0; i < count; i++) {
+      const a = base + (i - (count - 1) / 2) * 0.16;
+      const vx = Math.cos(a) * 650;
+      const vy = Math.sin(a) * 650;
+      projectiles.push({
+        x: player.x + Math.cos(a) * 22,
+        y: player.y + Math.sin(a) * 22,
+        vx, vy,
+        r: 5,
+        dmg: player.atk * 0.78,
+        life: 0.95,
+        maxLife: 0.95,
+        color: '#86efac',
+        kind: 'arrow',
+        aoe: 0,
+        pierce: false,
+        hitSet: null,
+        dead: false
+      });
+    }
+  } else if (id === 'archer_pierce') {
+    projectiles.push({
+      x: player.x + dirX * 24,
+      y: player.y + dirY * 24,
+      vx: dirX * 880,
+      vy: dirY * 880,
+      r: 10,
+      dmg: player.atk * 1.95,
+      life: 1.2,
+      maxLife: 1.2,
+      color: '#a7f3d0',
+      kind: 'arrow',
+      aoe: 0,
+      pierce: true,
+      hitSet: new Set(),
+      dead: false
+    });
+  } else if (id === 'archer_rain') {
+    let tx = target ? target.x : player.x + dirX * 280;
+    let ty = target ? target.y : player.y + dirY * 280;
+    tx = clamp(tx, 60, mapDef.w - 60);
+    ty = clamp(ty, 60, mapDef.h - 60);
+        for (let i = 0; i < 6; i++) {
+      const ox = rand(-90, 90);
+      const oy = rand(-70, 70);
+      pendingHits.push({
+        x: clamp(tx + ox, 30, mapDef.w - 30),
+        y: clamp(ty + oy, 30, mapDef.h - 30),
+        r: 68,
+        delay: 0.35 + i * 0.14,
+        maxDelay: 1.2,
+        dmg: player.atk * 0.72,
+        slow: 0,
+        color: '#bbf7d0'
+      });
+    }
+  }
+}
+ function applyPlayerConeDamage(cx, cy, angle, range, spread, dmgBase) {
+  const playerInTerr = inTerritory(player.x, player.y);
+  const all = [...enemies];
+  if (boss && boss.alive && boss.engaged && playerInTerr) all.push(boss);
+
+  for (const e of all) {
+    if (e.dead) continue;
+    if (playerInTerr !== inTerritory(e.x, e.y)) continue;
+    if (blockedByObstacle(cx, cy, e.x, e.y)) continue;
+    if (inCone(e.x, e.y, cx, cy, angle, range + e.r, spread + 0.2)) {
+      const { dmg, crit } = calcDamage(dmgBase);
+      damageEnemy(e, dmg, crit);
+      if (player.lifesteal > 0) {
+        player.hp = Math.min(player.maxHp, player.hp + dmg * player.lifesteal);
+      }
+    }
+  }
+}
+
+function applyPlayerAreaDamage(x, y, radius, dmgBase, slow, color, canHitBoss) {
+  const playerInTerr = inTerritory(player.x, player.y);
+  const all = [...enemies];
+  if (canHitBoss && boss && boss.alive && boss.engaged && playerInTerr) all.push(boss);
+
+  for (const e of all) {
+    if (e.dead) continue;
+    if (playerInTerr !== inTerritory(e.x, e.y)) continue;
+    const rr = radius + e.r;
+    if (dist2(x, y, e.x, e.y) <= rr * rr) {
+      const { dmg, crit } = calcDamage(dmgBase);
+      damageEnemy(e, dmg, crit);
+      if (slow && slow > 0 && !e.isBoss) e.slow = Math.max(e.slow || 0, slow);
+      if (player.lifesteal > 0) {
+        player.hp = Math.min(player.maxHp, player.hp + dmg * player.lifesteal);
+      }
+    }
+  }
+}
+ function spawnEnemyProjectile(x, y, angle, speed, dmg, color) {
+  if (enemyProjectiles.length > 160) return;
+  enemyProjectiles.push({
+    x, y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    r: 8,
+    dmg,
+    life: 2.6,
+    color: color || '#fb7185',
+    dead: false
+  });
+}
+
+function updateEnemies(dt) {
+  if (!player) return;
+
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnEnemy();
+    const base = Math.max(0.4, 1.25 - mapTime * 0.0075);
+    spawnTimer = base * rand(0.8, 1.25);
+  }
+
+  const playerInTerr = inTerritory(player.x, player.y);
+
+  for (const e of enemies) {
+    if (e.dead) continue;
+    e.hitFlash = Math.max(0, e.hitFlash - dt);
+    e.attackCd = Math.max(0, e.attackCd - dt);
+    e.slow = Math.max(0, e.slow - dt);
+    const slowMul = e.slow > 0 ? 0.55 : 1;
+
+    if (e.elite) {
+      if (e.dashTimer > 0) {
+        e.dashTimer -= dt;
+        const step = 640 * dt;
+        const nx = e.x + e.dashDirX * step;
+        const ny = e.y + e.dashDirY * step;
+        const fixed = resolveObstacles(nx, ny, e.r);
+        if (dist2(fixed.x, fixed.y, e.x, e.y) < step * step * 0.2) {
+          e.dashTimer = 0;
+        } else {
+          e.x = fixed.x;
+          e.y = fixed.y;
+        }
+        if (!e.dashHit && inTerritory(e.x, e.y) === playerInTerr) {
+          if (dist2(e.x, e.y, player.x, player.y) < (e.r + player.r + 6) * (e.r + player.r + 6)) {
+            e.dashHit = true;
+            hurtPlayer(e.dmg * 1.4);
+          }
+        }
+        if (!e.isBoss && inTerritory(e.x, e.y)) pushOutOfTerritory(e);
+        continue;
+      }
+
+      if (e.eliteWindup > 0) {
+        e.eliteWindup -= dt;
+        if (e.eliteWindup <= 0) {
+          const dx = player.x - e.x;
+          const dy = player.y - e.y;
+          const d = Math.hypot(dx, dy) || 1;
+          if (e.eliteSkillType === 'barrage') {
+            const base = Math.atan2(dy, dx);
+            for (let i = 0; i < 7; i++) {
+              const a = base + (i - 3) * 0.16;
+              spawnEnemyProjectile(e.x, e.y, a, 270, e.dmg * 0.9, '#fb7185');
+            }
+            burst(e.x, e.y, '#fb7185', 10, 140);
+          } else {
+            e.dashDirX = dx / d;
+            e.dashDirY = dy / d;
+            e.dashTimer = 0.32;
+            e.dashHit = false;
+          }
+        }
+        continue;
+      }
+    }
+
+    const eInTerr = inTerritory(e.x, e.y);
+    const dx = player.x - e.x;
+    const dy = player.y - e.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const canAggro = d <= e.aggroRange && (eInTerr === playerInTerr);
+
+    if (e.elite && canAggro) {
+      e.eliteSkillCd -= dt;
+      if (e.eliteSkillCd <= 0) {
+        e.eliteSkillCd = 7;
+        e.eliteWindup = 0.45;
+        continue;
+      }
+    }
+
+    if (canAggro) {
+      if (e.ranged) {
+        if (d < 130) {
+          const step = e.speed * 0.85 * slowMul * dt;
+          const nx = e.x - (dx / d) * step;
+          const ny = e.y - (dy / d) * step;
+          const fixed = resolveObstacles(nx, ny, e.r);
+          e.x = fixed.x;
+          e.y = fixed.y;
+          e.walk += dt * 5;
+        } else if (d > e.attackRange) {
+          const step = e.speed * slowMul * dt;
+          const nx = e.x + (dx / d) * step;
+          const ny = e.y + (dy / d) * step;
+          const fixed = resolveObstacles(nx, ny, e.r);
+          e.x = fixed.x;
+          e.y = fixed.y;
+          e.walk += dt * 6;
+        } else {
+          e.shootCd -= dt * e.attackSpeedMul;
+          if (e.shootCd <= 0) {
+            e.shootCd = 1.9;
+            const ang = Math.atan2(dy, dx);
+            spawnEnemyProjectile(e.x, e.y, ang, e.projSpeed, e.dmg * 0.85, e.enraged ? '#f87171' : '#c084fc');
+          }
+        }
+      } else {
+        const desired = e.r + player.r + 6;
+        if (d > desired) {
+          const step = e.speed * slowMul * dt;
+          const nx = e.x + (dx / d) * step;
+          const ny = e.y + (dy / d) * step;
+          const fixed = resolveObstacles(nx, ny, e.r);
+          e.x = fixed.x;
+          e.y = fixed.y;
+          e.walk += dt * 7;
+        } else if (e.attackCd <= 0) {
+          e.attackCd = 0.85 / Math.max(0.4, e.attackSpeedMul);
+          hurtPlayer(e.dmg);
+        }
+      }
+    } else {
+      e.wanderTimer -= dt;
+      if (e.wanderTimer <= 0) {
+        e.wanderTimer = rand(2, 5);
+        e.wanderAngle = rand(0, Math.PI * 2);
+      }
+      const wx = Math.cos(e.wanderAngle);
+      const wy = Math.sin(e.wanderAngle);
+      let nx = e.x + wx * e.speed * 0.28 * dt;
+      let ny = e.y + wy * e.speed * 0.28 * dt;
+
+      const hx = nx - e.homeX;
+      const hy = ny - e.homeY;
+      const hd = Math.hypot(hx, hy);
+      if (hd > 150) {
+        nx -= (hx / hd) * 60 * dt;
+        ny -= (hy / hd) * 60 * dt;
+      }
+
+      const fixed = resolveObstacles(nx, ny, e.r);
+      e.x = fixed.x;
+      e.y = fixed.y;
+      e.walk += dt * 3;
+    }
+
+    if (!e.isBoss && inTerritory(e.x, e.y)) pushOutOfTerritory(e);
+  }
+
+  enemies = enemies.filter(e => !e.dead);
+
+  updateBoss(dt, playerInTerr);
+}
+
+function pushOutOfTerritory(e) {
+  const dx = e.x - mapDef.bossX;
+  const dy = e.y - mapDef.bossY;
+  const dd = Math.hypot(dx, dy) || 1;
+  const need = mapDef.territoryR + 6;
+  e.x = mapDef.bossX + (dx / dd) * need;
+  e.y = mapDef.bossY + (dy / dd) * need;
+}
+
+function updateBoss(dt, playerInTerr) {
+  if (!boss || !boss.alive) return;
+  const e = boss;
+  e.hitFlash = Math.max(0, e.hitFlash - dt);
+  e.attackCd = Math.max(0, e.attackCd - dt);
+
+  const dx = player.x - e.x;
+  const dy = player.y - e.y;
+  const d = Math.hypot(dx, dy) || 1;
+
+  if (!(playerInTerr && !bossDefeated)) {
+    e.engaged = false;
+    e.attackState = null;
+    const hdx = e.homeX - e.x;
+    const hdy = e.homeY - e.y;
+    const hd = Math.hypot(hdx, hdy);
+    if (hd > 4) {
+      e.x += (hdx / hd) * e.speed * 0.9 * dt;
+      e.y += (hdy / hd) * e.speed * 0.9 * dt;
+    }
+    if (e.hp < e.maxHp) {
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.08 * dt);
+    }
+    return;
+  }
+
+  e.engaged = true;
+
+  if (mapTime - e.lastHitTime > 2.5 && e.hp < e.maxHp) {
+    e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.07 * dt);
+  }
+
+  if (e.attackState) {
+    const st = e.attackState;
+    st.timer -= dt;
+    if (st.timer <= 0) {
+      executeBossSkill(st);
+      e.attackState = null;
+    }
+    return;
+  }
+
+  e.smallCd -= dt;
+  e.bigCd -= dt;
+
+  if (e.bigCd <= 0) {
+    startBossSkill('big');
+    e.bigCd = 9.0;
+    return;
+  }
+  if (e.smallCd <= 0) {
+    startBossSkill('small');
+    e.smallCd = 4.0;
+    return;
+  }
+
+  if (d > e.r + player.r + 12) {
+    const step = e.speed * dt;
+    let nx = e.x + (dx / d) * step;
+    let ny = e.y + (dy / d) * step;
+
+    const hx = nx - e.homeX;
+    const hy = ny - e.homeY;
+    const hd = Math.hypot(hx, hy);
+    const maxR = mapDef.territoryR - e.r;
+    if (hd > maxR) {
+      nx = e.homeX + (hx / hd) * maxR;
+      ny = e.homeY + (hy / hd) * maxR;
+    }
+
+    const fixed = resolveObstacles(nx, ny, e.r);
+    e.x = fixed.x;
+    e.y = fixed.y;
+    e.walk += dt * 5;
+  } else if (e.attackCd <= 0) {
+    e.attackCd = 1.1;
+    hurtPlayer(e.dmg);
+  }
+}
+ function startBossSkill(kind) {
+  const e = boss;
+  const dx = player.x - e.x;
+  const dy = player.y - e.y;
+  const angle = Math.atan2(dy, dx);
+
+  let st = null;
+
+  if (mapIndex === 0) {
+    if (kind === 'small') {
+      st = { kind:'small', shape:'circle', x:e.x, y:e.y, r:180, windup:0.6, dmgMul:1.6, mode:'damage' };
+    } else {
+      st = {
+        kind:'big', shape:'circle',
+        x:clamp(player.x, 40, mapDef.w - 40),
+        y:clamp(player.y, 40, mapDef.h - 40),
+        r:300, windup:1.5, dmgMul:2.4, mode:'damage'
+      };
+    }
+  } else if (mapIndex === 1) {
+    if (kind === 'small') {
+      st = { kind:'small', shape:'cone', x:e.x, y:e.y, angle, range:270, spread:1.0, windup:0.7, dmgMul:1.7, mode:'damage' };
+    } else {
+      st = {
+        kind:'big', shape:'circle',
+        x:clamp(player.x, 40, mapDef.w - 40),
+        y:clamp(player.y, 40, mapDef.h - 40),
+        r:340, windup:1.7, dmgMul:2.5, mode:'damage'
+      };
+    }
+  } else {
+    if (kind === 'small') {
+      st = { kind:'small', shape:'cone', x:e.x, y:e.y, angle, range:310, spread:1.25, windup:0.6, dmgMul:1.5, mode:'barrage' };
+    } else {
+      st = {
+        kind:'big', shape:'circle',
+        x:clamp(player.x, 40, mapDef.w - 40),
+        y:clamp(player.y, 40, mapDef.h - 40),
+        r:420, windup:2.1, dmgMul:2.8, mode:'damage'
+      };
+    }
+  }
+
+  st.timer = st.windup;
+  st.maxTimer = st.windup;
+  boss.attackState = st;
+  addFloat(e.x, e.y - 85, kind === 'small' ? '小技能！' : '大技能！', kind === 'small' ? '#fbbf24' : '#f87171');
+}
+
+function executeBossSkill(st) {
+  const e = boss;
+
+  if (st.mode === 'damage') {
+    if (st.shape === 'circle') {
+      if (dist2(player.x, player.y, st.x, st.y) <= (st.r + player.r) * (st.r + player.r)) {
+        hurtPlayer(e.dmg * st.dmgMul);
+      }
+      burst(st.x, st.y, '#f87171', 22, 240);
+    } else {
+      if (inCone(player.x, player.y, st.x, st.y, st.angle, st.range + player.r, st.spread + 0.12)) {
+        hurtPlayer(e.dmg * st.dmgMul);
+      }
+      burst(st.x + Math.cos(st.angle) * 80, st.y + Math.sin(st.angle) * 80, '#f87171', 16, 200);
+    }
+  } else if (st.mode === 'barrage') {
+    for (let i = 0; i < 11; i++) {
+      const a = st.angle + (i - 5) * 0.13;
+      spawnEnemyProjectile(st.x, st.y, a, 270, e.dmg * st.dmgMul * 0.55, '#fb7185');
+    }
+    burst(st.x, st.y, '#fb7185', 14, 200);
+  }
+}
+ function updateProjectiles(dt) {
+  const playerInTerr = inTerritory(player.x, player.y);
+
+  for (const pr of projectiles) {
+    if (pr.dead) continue;
+
+    const oldX = pr.x, oldY = pr.y;
+    pr.x += pr.vx * dt;
+    pr.y += pr.vy * dt;
+    pr.life -= dt;
+
+    if (blockedByObstacle(oldX, oldY, pr.x, pr.y)) {
+      burst(pr.x, pr.y, '#94a3b8', 4, 70);
+      pr.dead = true;
+      continue;
+    }
+
+    const all = [...enemies];
+    if (boss && boss.alive && boss.engaged && playerInTerr) all.push(boss);
+
+    for (const e of all) {
+      if (e.dead) continue;
+      if (playerInTerr !== inTerritory(e.x, e.y)) continue;
+      if (pr.pierce && pr.hitSet && pr.hitSet.has(e)) continue;
+
+      const rr = e.r + pr.r;
+      if (dist2(pr.x, pr.y, e.x, e.y) <= rr * rr) {
+        if (pr.kind === 'orb') {
+          for (const t of all) {
+            if (t.dead) continue;
+            if (playerInTerr !== inTerritory(t.x, t.y)) continue;
+            const rad = pr.aoe + t.r;
+            if (dist2(pr.x, pr.y, t.x, t.y) <= rad * rad) {
+              const { dmg, crit } = calcDamage(pr.dmg);
+              damageEnemy(t, dmg * 0.9, crit);
+              if (player.lifesteal > 0) {
+                player.hp = Math.min(player.maxHp, player.hp + dmg * 0.9 * player.lifesteal);
+              }
+            }
+          }
+          burst(pr.x, pr.y, pr.color, 10, 140);
+          pr.dead = true;
+        } else {
+          const { dmg, crit } = calcDamage(pr.dmg);
+          damageEnemy(e, dmg, crit);
+          if (player.lifesteal > 0) {
+            player.hp = Math.min(player.maxHp, player.hp + dmg * player.lifesteal);
+          }
+          burst(pr.x, pr.y, pr.color, 4, 90);
+          if (pr.pierce) {
+            if (pr.hitSet) pr.hitSet.add(e);
+          } else {
+            pr.dead = true;
+          }
+        }
+        break;
+      }
+    }
+
+    if (pr.x < 0 || pr.x > mapDef.w || pr.y < 0 || pr.y > mapDef.h) pr.dead = true;
+    if (pr.life <= 0) pr.dead = true;
+  }
+
+  projectiles = projectiles.filter(p => !p.dead);
+ }
+ function updateEnemyProjectiles(dt) {
+  const playerInTerr = inTerritory(player.x, player.y);
+
+  for (const pr of enemyProjectiles) {
+    if (pr.dead) continue;
+    const oldX = pr.x, oldY = pr.y;
+    pr.x += pr.vx * dt;
+    pr.y += pr.vy * dt;
+    pr.life -= dt;
+
+    if (blockedByObstacle(oldX, oldY, pr.x, pr.y)) {
+      burst(pr.x, pr.y, '#94a3b8', 3, 60);
+      pr.dead = true;
+      continue;
+    }
+
+    if (inTerritory(pr.x, pr.y) !== playerInTerr) {
+      pr.dead = true;
+      continue;
+    }
+
+    if (dist2(pr.x, pr.y, player.x, player.y) <= (pr.r + player.r) * (pr.r + player.r)) {
+      hurtPlayer(pr.dmg);
+      burst(pr.x, pr.y, pr.color, 5, 80);
+      pr.dead = true;
+      continue;
+    }
+
+    if (pr.life <= 0) pr.dead = true;
+  }
+
+  enemyProjectiles = enemyProjectiles.filter(p => !p.dead);
+}
+
+function updatePendingHits(dt) {
+  for (const h of pendingHits) {
+    if (h.done) continue;
+    h.delay -= dt;
+    if (h.delay <= 0) {
+      applyPlayerAreaDamage(h.x, h.y, h.r, h.dmg, h.slow || 0, h.color, true);
+      burst(h.x, h.y, h.color, 10, 150);
+      h.done = true;
+    }
+  }
+  pendingHits = pendingHits.filter(h => !h.done);
+}
+
+function updateExpOrbs(dt) {
+  if (!player) return;
+  const playerInTerr = inTerritory(player.x, player.y);
+
+  for (const o of expOrbs) {
+    if (o.dead) continue;
+    if (playerInTerr !== inTerritory(o.x, o.y)) continue;
+
+    const dx = player.x - o.x;
+    const dy = player.y - o.y;
+    const d = Math.hypot(dx, dy) || 1;
+
+    if (d < player.pickup) {
+      const pull = 380 * dt;
+      o.x += (dx / d) * Math.min(d, pull);
+      o.y += (dy / d) * Math.min(d, pull);
+    } else {
+      o.x += o.vx * dt;
+      o.y += o.vy * dt;
+      o.vx *= 0.94;
+      o.vy *= 0.94;
+    }
+
+    if (d < 22) {
+      o.dead = true;
+      addExp(o.value);
+      burst(o.x, o.y, '#fde047', 3, 50);
+      if (mode !== 'playing') break;
+    }
+  }
+  expOrbs = expOrbs.filter(o => !o.dead);
+}
+
+function updatePortal(dt) {
+  if (!portal) return;
+  portal.pulse += dt * 4;
+
+  if (!bossDefeated) return;
+
+  if (postBossTimer > 0) {
+    postBossTimer -= dt;
+    if (postBossTimer <= 0) {
+      postBossTimer = 0;
+      triggerEnrage();
+    }
+  }
+}
+
+function updateEffects(dt) {
+  for (const p of particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 200 * dt;
+    p.life -= dt;
+  }
+  particles = particles.filter(p => p.life > 0);
+  if (particles.length > 360) particles.length = 360;
+
+  for (const t of floatTexts) {
+    t.y += t.vy * dt;
+    t.vy *= 0.96;
+    t.life -= dt;
+  }
+  floatTexts = floatTexts.filter(t => t.life > 0);
+
+  for (const l of lightnings) l.life -= dt;
+  lightnings = lightnings.filter(l => l.life > 0);
+}
+
+function update(dt) {
+  gameTime += dt;
+  mapTime += dt;
+
+  updatePlayer(dt);
+  if (mode !== 'playing') return;
+
+  updateEnemies(dt);
+  if (mode !== 'playing') return;
+
+  updateProjectiles(dt);
+  updateEnemyProjectiles(dt);
+  updatePendingHits(dt);
+  updateExpOrbs(dt);
+  if (mode !== 'playing') return;
+
+  updatePortal(dt);
+  updateEffects(dt);
+  updateCamera(dt);
+}
+ function drawWorld() {
+  ctx.fillStyle = mapDef.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawTerritoryFloor();
+
+  const step = 140;
+  const halfW = W / 2;
+  const halfH = (H / 2) / YS;
+
+  const startX = Math.floor((cam.x - halfW) / step) * step;
+  const endX = cam.x + halfW;
+  const startY = Math.floor((cam.y - halfH) / step) * step;
+  const endY = cam.y + halfH;
+
+  for (let gx = startX; gx <= endX; gx += step) {
+    for (let gy = startY; gy <= endY; gy += step) {
+      if (gx < 0 || gy < 0 || gx > mapDef.w || gy > mapDef.h) continue;
+      if (inTerritory(gx + step / 2, gy + step / 2)) continue;
+
+      const ix = Math.floor(gx / step);
+      const iy = Math.floor(gy / step);
+      const alt = ((ix + iy) & 1) === 0;
+      const p = worldToScreen(gx, gy);
+
+      ctx.fillStyle = alt ? mapDef.gridA : mapDef.gridB;
+      ctx.fillRect(p.x, p.y, step, step * YS);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.028)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(p.x + .5, p.y + .5, step, step * YS);
+    }
+  }
+
+  drawTerritoryGrid();
+
+  const tl = worldToScreen(0, 0);
+  const br = worldToScreen(mapDef.w, mapDef.h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+
+  drawDecals();
+  drawTerritoryEdge();
+  drawBossAltar();
+  drawPortal();
+  drawObstacles();
+ }
+ function drawTerritoryFloor() {
+  const p = worldToScreen(mapDef.bossX, mapDef.bossY);
+  const rx = mapDef.territoryR;
+  const ry = mapDef.territoryR * YS;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, rx, ry, 0, 0, 7);
+  ctx.closePath();
+  ctx.fillStyle = mapDef.territoryBg;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTerritoryGrid() {
+  const step = 140;
+  const R = mapDef.territoryR;
+  const bx = mapDef.bossX, by = mapDef.bossY;
+
+  const startX = Math.floor((bx - R) / step) * step;
+  const endX = bx + R;
+  const startY = Math.floor((by - R) / step) * step;
+  const endY = by + R;
+
+  for (let gx = startX; gx <= endX; gx += step) {
+    for (let gy = startY; gy <= endY; gy += step) {
+      const cx = gx + step / 2;
+      const cy = gy + step / 2;
+      if (!inTerritory(cx, cy)) continue;
+
+      const ix = Math.floor(gx / step);
+      const iy = Math.floor(gy / step);
+      const alt = ((ix + iy) & 1) === 0;
+      const p = worldToScreen(gx, gy);
+
+      ctx.fillStyle = alt ? mapDef.territoryGridA : mapDef.territoryGridB;
+      ctx.fillRect(p.x, p.y, step, step * YS);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(p.x + .5, p.y + .5, step, step * YS);
+    }
+  }
+}
+ function drawTerritoryEdge() {
+  const p = worldToScreen(mapDef.bossX, mapDef.bossY);
+  const rx = mapDef.territoryR;
+  const ry = mapDef.territoryR * YS;
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(248,113,113,0.55)';
+  ctx.lineWidth = 4;
+  ctx.setLineDash([14, 10]);
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, rx, ry, 0, 0, 7);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const g = ctx.createRadialGradient(p.x, p.y, rx * 0.2, p.x, p.y, rx);
+  g.addColorStop(0, 'rgba(248,113,113,0.10)');
+  g.addColorStop(1, 'rgba(248,113,113,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, rx, ry, 0, 0, 7);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawBossAltar() {
+  if (!boss) return;
+  const bp = worldToScreen(boss.homeX, boss.homeY);
+  ctx.save();
+  ctx.translate(bp.x, bp.y);
+
+  const pulse = 0.6 + Math.sin(gameTime * 2.5) * 0.2;
+  const g = ctx.createRadialGradient(0, 0, 5, 0, 0, 110);
+  g.addColorStop(0, `rgba(248,113,113,${pulse * 0.42})`);
+  g.addColorStop(1, 'rgba(248,113,113,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 110, 110 * YS, 0, 0, 7);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(248,113,113,0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 52, 52 * YS, 0, 0, 7);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(254,240,138,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 34, 34 * YS, 0, 0, 7);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPortal() {
+  if (!portal) return;
+  const pp = worldToScreen(portal.x, portal.y);
+  ctx.save();
+  ctx.translate(pp.x, pp.y);
+
+  const s = 1 + Math.sin(portal.pulse) * 0.08;
+  ctx.scale(s, s * YS);
+
+  const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 68);
+  g.addColorStop(0, 'rgba(103,232,249,0.95)');
+  g.addColorStop(0.45, 'rgba(59,130,246,0.6)');
+  g.addColorStop(1, 'rgba(59,130,246,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(0, 0, 68, 0, 7);
+  ctx.fill();
+
+  ctx.fillStyle = '#0e7490';
+  ctx.beginPath();
+  ctx.arc(0, 0, 30, 0, 7);
+  ctx.fill();
+
+  ctx.strokeStyle = '#67e8f9';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 36, portal.pulse, portal.pulse + Math.PI * 1.4);
+  ctx.stroke();
+  ctx.restore();
+}
+ function drawObstacles() {
+  const list = [...obstacles].sort((a, b) => a.y - b.y);
+
+  for (const o of list) {
+    const p = worldToScreen(o.x, o.y);
+    if (p.x < -240 || p.x > W + 240 || p.y < -280 || p.y > H + 240) continue;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (o.type === 'hill') {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, o.r * 0.28 * YS, o.r * 1.05, o.r * 0.42 * YS, 0, 0, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#374151';
+      ctx.beginPath();
+      ctx.ellipse(0, -o.r * 0.15, o.r * 0.95, o.r * 0.72, 0, 0, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#4b5563';
+      ctx.beginPath();
+      ctx.ellipse(-o.r * 0.18, -o.r * 0.32, o.r * 0.62, o.r * 0.48, 0, 0, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#6b7280';
+      ctx.beginPath();
+      ctx.ellipse(-o.r * 0.28, -o.r * 0.46, o.r * 0.28, o.r * 0.2, 0, 0, 7);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(226,232,240,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(-o.r * 0.15, -o.r * 0.62, o.r * 0.3, o.r * 0.16, 0, 0, 7);
+      ctx.fill();
+    } else if (o.type === 'rock') {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, o.r * 0.32 * YS, o.r * 1.05, o.r * 0.4 * YS, 0, 0, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#4b5563';
+      ctx.beginPath();
+      ctx.ellipse(0, -o.r * 0.12, o.r * 0.95, o.r * 0.68, 0, 0, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#6b7280';
+      ctx.beginPath();
+      ctx.ellipse(-o.r * 0.22, -o.r * 0.3, o.r * 0.45, o.r * 0.32, 0, 0, 7);
+      ctx.fill();
+    } else if (o.type === 'tree') {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, o.r * 0.85, o.r * 0.32, 0, 0, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-5, -o.r * 1.4, 10, o.r * 1.5);
+
+      ctx.fillStyle = mapDef.id === 2 ? '#7f1d1d' : '#166534';
+      ctx.beginPath();
+      ctx.arc(0, -o.r * 1.8, o.r * 1.05, 0, 7);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(-o.r * 0.75, -o.r * 1.35, o.r * 0.72, 0, 7);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(o.r * 0.75, -o.r * 1.35, o.r * 0.72, 0, 7);
+      ctx.fill();
+
+      ctx.fillStyle = mapDef.id === 2 ? '#991b1b' : '#22c55e';
+      ctx.beginPath();
+      ctx.arc(-o.r * 0.25, -o.r * 2.1, o.r * 0.5, 0, 7);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+ }
+ function drawDecals() {
+  for (const d of decals) {
+    const p = worldToScreen(d.x, d.y);
+    if (p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) continue;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(d.s, d.s * YS);
+
+    if (d.kind === 'flower') {
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.lineTo(0, -4);
+      ctx.stroke();
+
+      ctx.fillStyle = d.color;
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * 4, -4 + Math.sin(a) * 4, 2.4, 0, 7);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(0, -4, 2, 0, 7);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = d.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-6, 4); ctx.lineTo(-2, -5);
+      ctx.moveTo(0, 4); ctx.lineTo(2, -6);
+      ctx.moveTo(6, 4); ctx.lineTo(8, -3);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+ }
+ function drawTelegraphs() {
+  if (boss && boss.alive && boss.attackState) {
+    const st = boss.attackState;
+    const p = worldToScreen(st.x, st.y);
+    const prog = 1 - clamp(st.timer / st.maxTimer, 0, 1);
+    const alpha = 0.14 + prog * 0.28;
+
+    ctx.save();
+    ctx.fillStyle = `rgba(248,113,113,${alpha})`;
+    ctx.strokeStyle = 'rgba(254,202,202,0.85)';
+    ctx.lineWidth = 3;
+
+    if (st.shape === 'circle') {
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, st.r, st.r * YS, 0, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      const points = [];
+      const steps = 20;
+      for (let i = 0; i <= steps; i++) {
+        const a = st.angle - st.spread / 2 + (st.spread * i / steps);
+        points.push({
+          x: p.x + Math.cos(a) * st.range,
+          y: p.y + Math.sin(a) * st.range * YS
+        });
+      }
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      for (const pt of points) ctx.lineTo(pt.x, pt.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  for (const e of enemies) {
+    if (e.dead || !e.elite || e.eliteWindup <= 0) continue;
+    const p = worldToScreen(e.x, e.y);
+    const prog = 1 - clamp(e.eliteWindup / 0.45, 0, 1);
+    ctx.save();
+    ctx.fillStyle = `rgba(251,113,133,${0.16 + prog * 0.25})`;
+    ctx.strokeStyle = 'rgba(254,205,211,0.8)';
+    ctx.lineWidth = 2;
+
+    if (e.eliteSkillType === 'barrage') {
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, e.r * 2.1, e.r * 2.1 * YS, 0, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      const dx = player.x - e.x, dy = player.y - e.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const tx = p.x + (dx / len) * 260;
+      const ty = p.y + (dy / len) * 260 * YS;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  for (const h of pendingHits) {
+    const p = worldToScreen(h.x, h.y);
+    const prog = 1 - clamp(h.delay / h.maxDelay, 0, 1);
+    ctx.save();
+    ctx.fillStyle = `rgba(134,239,172,${0.10 + prog * 0.18})`;
+    ctx.strokeStyle = 'rgba(187,247,208,0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, h.r, h.r * YS, 0, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawPlayer() {
+  if (!player) return;
+  const p = worldToScreen(player.x, player.y);
+  const c = CLASS_DEFS[player.classId];
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 10, 20, 9, 0, 0, 7);
+  ctx.fill();
+
+  const bob = Math.sin(player.walk) * 2;
+  const dir = player.facingX >= 0 ? 1 : -1;
+
+  if (player.classId === 'sword') {
+    ctx.fillStyle = '#334155';
+    roundRect(-12, -14 + bob, 24, 28, 8);
+    ctx.fill();
+
+    ctx.fillStyle = c.accent;
+    roundRect(-13, -4 + bob, 26, 14, 5);
+    ctx.fill();
+
+    ctx.fillStyle = '#f1c9a5';
+    ctx.beginPath(); ctx.arc(0, -24 + bob, 12, 0, 7); ctx.fill();
+
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath(); ctx.arc(0, -34 + bob, 6, 0, 7); ctx.fill();
+    ctx.fillRect(-7, -30 + bob, 14, 4);
+
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(dir * 10, -6 + bob);
+    ctx.lineTo(dir * 30, -20 + bob);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(dir * 10, -6 + bob, 4, 0, 7);
+    ctx.fill();
+  } else if (player.classId === 'mage') {
+    ctx.fillStyle = '#1e3a8a';
+    roundRect(-12, -14 + bob, 24, 30, 9);
+    ctx.fill();
+
+    ctx.fillStyle = c.color;
+    roundRect(-9, -2 + bob, 18, 10, 4);
+    ctx.fill();
+
+    ctx.fillStyle = '#f1c9a5';
+    ctx.beginPath(); ctx.arc(0, -24 + bob, 12, 0, 7); ctx.fill();
+
+    ctx.fillStyle = '#1e40af';
+    ctx.beginPath();
+    ctx.moveTo(-10, -32 + bob);
+    ctx.lineTo(0, -42 + bob);
+    ctx.lineTo(10, -32 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(dir * 14, 8 + bob);
+    ctx.lineTo(dir * 22, -28 + bob);
+    ctx.stroke();
+
+    const glow = 0.7 + Math.sin(gameTime * 6) * 0.2;
+    ctx.fillStyle = `rgba(96,165,250,${glow})`;
+    ctx.beginPath(); ctx.arc(dir * 22, -30 + bob, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#dbeafe';
+    ctx.beginPath(); ctx.arc(dir * 22, -30 + bob, 3.5, 0, 7); ctx.fill();
+  } else {
+    ctx.fillStyle = '#14532d';
+    roundRect(-11, -14 + bob, 22, 28, 8);
+    ctx.fill();
+
+    ctx.fillStyle = c.accent;
+    roundRect(-12, -4 + bob, 24, 10, 4);
+    ctx.fill();
+
+    ctx.fillStyle = '#f1c9a5';
+    ctx.beginPath(); ctx.arc(0, -24 + bob, 12, 0, 7); ctx.fill();
+
+    ctx.fillStyle = '#166534';
+    ctx.beginPath();
+    ctx.ellipse(0, -32 + bob, 16, 6, 0, 0, 7);
+    ctx.fill();
+
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(dir * 18, -8 + bob, 16, -1.2, 1.2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(dir * 22, -22 + bob);
+        ctx.lineTo(dir * 22, 6 + bob);
+    ctx.stroke();
+  }
+
+  if (player.hitFlash > 0) {
+    ctx.globalAlpha = Math.min(1, player.hitFlash * 5);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.ellipse(0, -10, 20, 26, 0, 0, 7);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  if (player.invuln > 0 && Math.floor(gameTime * 12) % 2 === 0) {
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = '#67e8f9';
+    ctx.beginPath();
+    ctx.ellipse(0, -8, 23, 29, 0, 0, 7);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  if (player.orbitTimer > 0) {
+    const count = 3;
+    for (let i = 0; i < count; i++) {
+      const a = gameTime * 5 + i / count * Math.PI * 2;
+      const ox = Math.cos(a) * 78;
+      const oy = Math.sin(a) * 78 * YS;
+      ctx.save();
+      ctx.translate(ox, oy - 8);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.strokeStyle = '#a5f3fc';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(14, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#ecfeff';
+      ctx.beginPath();
+      ctx.moveTo(14, -4); ctx.lineTo(22, 0); ctx.lineTo(14, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawEnemies() {
+  const all = [...enemies];
+  if (boss && boss.alive) all.push(boss);
+
+  all.sort((a, b) => a.y - b.y);
+
+  for (const e of all) {
+    if (e.dead) continue;
+    const p = worldToScreen(e.x, e.y);
+    if (p.x < -100 || p.x > W + 100 || p.y < -100 || p.y > H + 100) continue;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.beginPath();
+    ctx.ellipse(0, e.r * 0.45, e.r * 0.95, e.r * 0.42, 0, 0, 7);
+    ctx.fill();
+
+    const bob = Math.sin(e.walk) * 2.5;
+   if (e.isBoss) {
+  const scale = 1.45;
+  ctx.scale(scale, scale);
+
+  if (e.enraged) {
+    const g = ctx.createRadialGradient(0, 0, 5, 0, 0, 60);
+    g.addColorStop(0, 'rgba(248,113,113,0.55)');
+    g.addColorStop(1, 'rgba(248,113,113,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 60, 0, 7); ctx.fill();
+  }
+
+  ctx.fillStyle = e.engaged ? '#7f1d1d' : '#4c1d95';
+  roundRect(-18, -18 + bob, 36, 42, 12);
+  ctx.fill();
+
+  ctx.fillStyle = e.engaged ? '#dc2626' : '#7c3aed';
+  ctx.beginPath(); ctx.arc(0, -28 + bob, 17, 0, 7); ctx.fill();
+
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath(); ctx.moveTo(-13, -38 + bob); ctx.lineTo(-20, -52 + bob); ctx.lineTo(-7, -42 + bob); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(13, -38 + bob); ctx.lineTo(20, -52 + bob); ctx.lineTo(7, -42 + bob); ctx.fill();
+
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath(); ctx.arc(-6, -30 + bob, 4, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, -30 + bob, 4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#b91c1c';
+  ctx.beginPath(); ctx.arc(-6, -30 + bob, 2, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, -30 + bob, 2, 0, 7); ctx.fill();
+
+  ctx.fillStyle = '#111827';
+  ctx.beginPath(); ctx.arc(0, -19 + bob, 6, 0.1, Math.PI - 0.1); ctx.fill();
+} else {
+  if (e.elite) {
+    const g = ctx.createRadialGradient(0, 0, 3, 0, 0, e.r * 2.4);
+    g.addColorStop(0, 'rgba(253,224,71,0.4)');
+    g.addColorStop(1, 'rgba(253,224,71,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, e.r * 2.4, 0, 7); ctx.fill();
+  }
+
+  if (e.enraged) {
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, e.r * 2.2);
+    g.addColorStop(0, 'rgba(248,113,113,0.45)');
+    g.addColorStop(1, 'rgba(248,113,113,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, e.r * 2.2, 0, 7); ctx.fill();
+  }
+
+  ctx.fillStyle = e.enraged ? '#991b1b' : e.color;
+  ctx.beginPath();
+  ctx.arc(0, -4 + bob, e.r, 0, 7);
+  ctx.fill();
+
+  if (e.ranged) {
+    ctx.strokeStyle = '#fde68a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(e.r * 0.55, -8 + bob, e.r * 0.55, -1.1, 1.1);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath(); ctx.arc(-e.r * 0.35, -8 + bob, e.r * 0.22, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.r * 0.35, -8 + bob, e.r * 0.22, 0, 7); ctx.fill();
+
+  ctx.fillStyle = '#111';
+  ctx.beginPath(); ctx.arc(-e.r * 0.35, -8 + bob, e.r * 0.1, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.r * 0.35, -8 + bob, e.r * 0.1, 0, 7); ctx.fill();
+
+  ctx.fillStyle = e.color;
+  ctx.beginPath();
+  ctx.moveTo(-e.r * 0.6, -e.r * 0.7 + bob);
+  ctx.lineTo(-e.r * 0.9, -e.r * 1.3 + bob);
+  ctx.lineTo(-e.r * 0.2, -e.r * 0.9 + bob);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(e.r * 0.6, -e.r * 0.7 + bob);
+  ctx.lineTo(e.r * 0.9, -e.r * 1.3 + bob);
+  ctx.lineTo(e.r * 0.2, -e.r * 0.9 + bob);
+  ctx.closePath();
+  ctx.fill();
+
+  if (e.elite) {
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -4 + bob, e.r + 5, 0, 7);
+    ctx.stroke();
+  }
+   }
+       if (e.hitFlash > 0) {
+      ctx.globalAlpha = Math.min(1, e.hitFlash * 6);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.ellipse(0, -10, e.r * 1.2, e.r * 1.4, 0, 0, 7);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+
+    if (!e.isBoss || e.engaged) {
+      const ratio = clamp(e.hp / e.maxHp, 0, 1);
+      const bw = e.isBoss ? 100 : Math.max(28, e.r * 2.2);
+      const yOff = e.isBoss ? 48 : e.r + 14;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      roundRect(p.x - bw / 2, p.y - yOff, bw, e.isBoss ? 7 : 4, 2);
+      ctx.fill();
+
+      ctx.fillStyle = e.isBoss ? '#f87171' : (e.elite ? '#fde047' : (e.enraged ? '#ef4444' : '#4ade80'));
+      roundRect(p.x - bw / 2, p.y - yOff, bw * ratio, e.isBoss ? 7 : 4, 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawProjectiles() {
+  for (const pr of projectiles) {
+    if (pr.dead) continue;
+    const p = worldToScreen(pr.x, pr.y);
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (pr.kind === 'orb') {
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 20);
+      g.addColorStop(0, '#fff7ed');
+      g.addColorStop(0.45, pr.color);
+      g.addColorStop(1, 'rgba(251,146,60,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, 20, 0, 7); ctx.fill();
+
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill();
+    } else if (pr.kind === 'swordwave') {
+      const ang = Math.atan2(pr.vy, pr.vx);
+      ctx.rotate(ang);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(-10, 0, 30, -0.9, 0.9);
+      ctx.stroke();
+      ctx.strokeStyle = '#fff7c2';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(-10, 0, 30, -0.7, 0.7);
+      ctx.stroke();
+    } else {
+      const ang = Math.atan2(pr.vy, pr.vx);
+      ctx.rotate(ang);
+      ctx.strokeStyle = pr.color;
+      ctx.lineWidth = pr.pierce ? 5 : 3;
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(10, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = pr.color;
+      ctx.beginPath();
+      ctx.moveTo(10, -4);
+      ctx.lineTo(pr.pierce ? 26 : 18, 0);
+      ctx.lineTo(10, 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
+
+function drawEnemyProjectiles() {
+  for (const pr of enemyProjectiles) {
+    if (pr.dead) continue;
+    const p = worldToScreen(pr.x, pr.y);
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 16);
+    g.addColorStop(0, '#fff');
+    g.addColorStop(0.4, pr.color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill();
+
+    ctx.fillStyle = pr.color;
+    ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.fill();
+
+    ctx.restore();
+  }
+}
+ function drawExpOrbs() {
+  for (const o of expOrbs) {
+    if (o.dead) continue;
+    const p = worldToScreen(o.x, o.y);
+
+    const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, o.r * 2.6);
+    g.addColorStop(0, 'rgba(253,224,71,0.9)');
+    g.addColorStop(1, 'rgba(253,224,71,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(p.x, p.y, o.r * 2.6, 0, 7); ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(p.x, p.y, o.r, 0, 7); ctx.fill();
+  }
+}
+
+function drawEffects() {
+  for (const l of lightnings) {
+    const a = worldToScreen(l.x1, l.y1);
+    const b = worldToScreen(l.x2, l.y2);
+    ctx.save();
+    ctx.globalAlpha = clamp(l.life / l.maxLife, 0, 1);
+    ctx.strokeStyle = '#e0e7ff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    const mx = (a.x + b.x) / 2 + rand(-14, 14);
+    const my = (a.y + b.y) / 2 + rand(-14, 14);
+    ctx.lineTo(mx, my);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#a5b4fc';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(mx, my);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const p of particles) {
+    const sp = worldToScreen(p.x, p.y);
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+
+    if (p.custom === 'slash') {
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(p.angle);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, -0.8, 0.8);
+      ctx.stroke();
+      ctx.restore();
+    } else if (p.custom === 'slashBig') {
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(p.angle);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(0, 0, 95, -0.75, 0.75);
+      ctx.stroke();
+      ctx.strokeStyle = '#fff7c2';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 95, -0.65, 0.65);
+      ctx.stroke();
+      ctx.restore();
+    } else if (p.custom === 'ring') {
+      const prog = 1 - p.life / p.maxLife;
+      const rad = p.size * prog;
+      ctx.save();
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(sp.x, sp.y, rad, rad * YS, 0, 0, 7);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, p.size, 0, 7);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  for (const t of floatTexts) {
+    const sp = worldToScreen(t.x, t.y);
+    ctx.globalAlpha = clamp(t.life / t.maxLife, 0, 1);
+    ctx.fillStyle = t.color;
+    ctx.font = 'bold 14px system-ui';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.lineWidth = 3;
+    ctx.strokeText(t.text, sp.x, sp.y);
+    ctx.fillText(t.text, sp.x, sp.y);
+  }
+  ctx.globalAlpha = 1;
+}
+ function drawHUD() {
+  if (!player) return;
+
+  ctx.fillStyle = 'rgba(8,10,14,0.78)';
+  roundRect(10, 10, 360, 76, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1.5;
+  roundRect(10, 10, 360, 76, 12);
+  ctx.stroke();
+
+  const c = CLASS_DEFS[player.classId];
+
+  ctx.fillStyle = c.color;
+  ctx.font = 'bold 15px system-ui';
+  ctx.textAlign = 'left';
+  ctx.fillText(`${c.name}  Lv.${player.level}`, 22, 32);
+
+  const hpRatio = clamp(player.hp / player.maxHp, 0, 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  roundRect(22, 42, 190, 12, 6);
+  ctx.fill();
+  ctx.fillStyle = hpRatio > 0.35 ? '#4ade80' : '#f87171';
+  roundRect(22, 42, 190 * hpRatio, 12, 6);
+  ctx.fill();
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '11px system-ui';
+  ctx.fillText(`${Math.ceil(player.hp)} / ${Math.ceil(player.maxHp)}`, 220, 52);
+
+  const expRatio = clamp(player.exp / player.expNext, 0, 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  roundRect(22, 62, 190, 8, 4);
+  ctx.fill();
+  ctx.fillStyle = '#facc15';
+  roundRect(22, 62, 190 * expRatio, 8, 4);
+  ctx.fill();
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText(`${mapDef.name} · ${mapDef.difficulty}`, 22, 88);
+
+  if (bossDefeated && portal) {
+    ctx.textAlign = 'center';
+    if (!enrageActive) {
+      ctx.fillStyle = 'rgba(15,23,42,0.82)';
+      roundRect(W / 2 - 190, 96, 380, 42, 10);
+      ctx.fill();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      roundRect(W / 2 - 190, 96, 380, 42, 10);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 17px system-ui';
+      ctx.fillText(`传送门已开启 · ${Math.ceil(postBossTimer)}秒后魔物狂暴`, W / 2, 123);
+    } else {
+      ctx.fillStyle = 'rgba(127,29,29,0.85)';
+      roundRect(W / 2 - 170, 96, 340, 42, 10);
+      ctx.fill();
+      ctx.fillStyle = '#fecaca';
+      ctx.font = 'bold 17px system-ui';
+      ctx.fillText('魔物已狂暴！立刻传送！', W / 2, 123);
+    }
+  }
+
+  drawMinimap();
+  drawJoystick();
+  drawAttackButton();
+  drawSkillButton();
+  drawPortalButton();
+}
+
+function drawMinimap() {
+  const mx = 14, my = 96, mw = 140, mh = 100;
+  ctx.fillStyle = 'rgba(8,10,14,0.75)';
+  roundRect(mx, my, mw, mh, 8);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1.5;
+  roundRect(mx, my, mw, mh, 8);
+  ctx.stroke();
+
+  const sx = (mw - 16) / mapDef.w;
+  const sy = (mh - 16) / mapDef.h;
+  const ox = mx + 8, oy = my + 8;
+
+  ctx.fillStyle = 'rgba(248,113,113,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(
+    ox + mapDef.bossX * sx,
+    oy + mapDef.bossY * sy,
+    mapDef.territoryR * sx,
+    mapDef.territoryR * sy,
+    0, 0, 7
+  );
+  ctx.fill();
+
+  if (boss) {
+    ctx.fillStyle = boss.alive ? '#f87171' : '#64748b';
+    ctx.beginPath();
+    ctx.arc(ox + boss.x * sx, oy + boss.y * sy, 2.6, 0, 7);
+    ctx.fill();
+  }
+
+  if (portal) {
+    ctx.fillStyle = '#67e8f9';
+    ctx.beginPath();
+    ctx.arc(ox + portal.x * sx, oy + portal.y * sy, 3, 0, 7);
+    ctx.fill();
+  }
+
+  if (player) {
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(ox + player.x * sx, oy + player.y * sy, 2.6, 0, 7);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px system-ui';
+  ctx.textAlign = 'right';
+  ctx.fillText('点击查看地图', mx + mw - 4, my + mh - 5);
+}
+ function drawJoystick() {
+  ctx.save();
+
+  ctx.fillStyle = 'rgba(15,23,42,0.55)';
+  ctx.beginPath();
+  ctx.arc(stick.bx, stick.by, stick.r, 0, 7);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(stick.bx, stick.by, stick.r, 0, 7);
+  ctx.stroke();
+
+  const hx = stick.bx + stick.dx * 38;
+  const hy = stick.by + stick.dy * 38;
+  ctx.fillStyle = stick.active ? 'rgba(250,204,21,0.85)' : 'rgba(226,232,240,0.65)';
+  ctx.beginPath();
+  ctx.arc(hx, hy, 22, 0, 7);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawAttackButton() {
+  ctx.save();
+  ctx.translate(attackBtn.x, attackBtn.y);
+
+  ctx.fillStyle = attackBtn.active ? 'rgba(239,68,68,0.85)' : 'rgba(127,29,29,0.72)';
+  ctx.beginPath();
+  ctx.arc(0, 0, attackBtn.r, 0, 7);
+  ctx.fill();
+
+  ctx.strokeStyle = attackBtn.active ? '#fecaca' : 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, attackBtn.r, 0, 7);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fef2f2';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-14, 14);
+  ctx.lineTo(14, -14);
+  ctx.stroke();
+
+  ctx.fillStyle = '#fef2f2';
+  ctx.beginPath();
+  ctx.moveTo(14, -14);
+  ctx.lineTo(20, -20);
+  ctx.lineTo(20, -8);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#fecaca';
+  ctx.font = 'bold 11px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('按住攻击', 0, attackBtn.r + 16);
+
+  ctx.restore();
+}
+ function drawSkillButton() {
+  if (!player || !player.skillId) return;
+
+  const def = (CLASS_SKILLS[player.classId] || []).find(s => s.id === player.skillId);
+  if (!def) return;
+
+  const onCd = player.skillCd > 0;
+  const cdRatio = onCd ? clamp(player.skillCd / def.cd, 0, 1) : 0;
+
+  ctx.save();
+  ctx.translate(skillBtn.x, skillBtn.y);
+
+  ctx.fillStyle = skillBtn.pressFlash > 0 ? 'rgba(255,255,255,0.28)' : 'rgba(15,23,42,0.72)';
+  ctx.beginPath();
+  ctx.arc(0, 0, skillBtn.r, 0, 7);
+  ctx.fill();
+
+  ctx.fillStyle = onCd ? 'rgba(51,65,85,0.9)' : def.color;
+  ctx.beginPath();
+  ctx.arc(0, 0, skillBtn.r - 6, 0, 7);
+  ctx.fill();
+
+  ctx.fillStyle = onCd ? '#94a3b8' : '#111827';
+  ctx.font = 'bold 26px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(def.name[0], 0, 1);
+
+  if (onCd) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, skillBtn.r - 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cdRatio);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 15px system-ui';
+    ctx.fillText(player.skillCd.toFixed(1), 0, 1);
+  }
+
+  ctx.strokeStyle = onCd ? 'rgba(148,163,184,0.5)' : def.color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, skillBtn.r, 0, 7);
+  ctx.stroke();
+
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.fillStyle = def.color;
+  ctx.font = 'bold 11px system-ui';
+  ctx.fillText(def.name, 0, skillBtn.r + 15);
+
+  ctx.restore();
+}
+
+function drawPortalButton() {
+  if (!portal || !player) return;
+  const d = Math.hypot(player.x - portal.x, player.y - portal.y);
+  if (d > 135) return;
+
+  const bx = W - 98, by = H - 190, bw = 96, bh = 46;
+
+  ctx.fillStyle = 'rgba(8,145,178,0.9)';
+  roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12);
+  ctx.fill();
+
+  ctx.strokeStyle = '#67e8f9';
+  ctx.lineWidth = 2.5;
+  roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ecfeff';
+  ctx.font = 'bold 16px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('传送', bx, by + 1);
+  ctx.textBaseline = 'alphabetic';
+}
+ function drawOverlays() {
+  if (mode === 'title') drawTitle();
+  else if (mode === 'class') drawClassSelect();
+  else if (mode === 'levelup') drawLevelUp();
+  else if (mode === 'skillselect') drawSkillSelect();
+  else if (mode === 'map') drawBigMap();
+  else if (mode === 'paused') drawPause();
+  else if (mode === 'won') drawResult(true);
+  else if (mode === 'lost') drawResult(false);
+}
+
+function drawTitle() {
+  ctx.fillStyle = 'rgba(6,8,12,0.82)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 46px system-ui';
+  ctx.fillText('修仙 · 三界割草', W / 2, 175);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '18px system-ui';
+  ctx.fillText('三职业 · 三张大地图 · 近战/远程魔物 · 精英与Boss技能', W / 2, 222);
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '15px system-ui';
+  ctx.fillText('左下摇杆，右下按住攻击，10级学会技能后点技能键手动释放', W / 2, 258);
+  ctx.fillText('Boss 领地内外隔离，进入领地才会触发 Boss 追击', W / 2, 284);
+  ctx.fillText('山体不可穿越，远程弹体可走位躲避', W / 2, 310);
+
+  const bx = W / 2 - 115, by = 350, bw = 230, bh = 64;
+  ctx.fillStyle = '#facc15';
+  roundRect(bx, by, bw, bh, 16);
+  ctx.fill();
+
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 24px system-ui';
+  ctx.fillText('开始游戏', W / 2, by + 41);
+}
+ function drawClassSelect() {
+  ctx.fillStyle = 'rgba(6,8,12,0.88)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 34px system-ui';
+  ctx.fillText('选择你的修仙之道', W / 2, 92);
+
+  const ids = ['sword','mage','archer'];
+  const cw = 246, ch = 310, gap = 26;
+  const totalW = cw * 3 + gap * 2;
+  const sx = (W - totalW) / 2;
+
+  ids.forEach((id, i) => {
+    const c = CLASS_DEFS[id];
+    const x = sx + i * (cw + gap);
+    const y = 140;
+
+    ctx.fillStyle = 'rgba(18,22,30,0.95)';
+    roundRect(x, y, cw, ch, 16);
+    ctx.fill();
+
+    ctx.strokeStyle = c.color;
+    ctx.lineWidth = 2.5;
+    roundRect(x, y, cw, ch, 16);
+    ctx.stroke();
+
+    drawClassPreview(x + cw / 2, y + 92, id, c);
+
+    ctx.fillStyle = c.color;
+    ctx.font = 'bold 24px system-ui';
+    ctx.fillText(c.name, x + cw / 2, y + 168);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 13px system-ui';
+    ctx.fillText(c.short, x + cw / 2, y + 192);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px system-ui';
+    wrapText(c.desc, x + cw / 2, y + 220, cw - 30, 18);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '11px system-ui';
+    ctx.fillText(`血量 ${c.maxHp} · 防御 ${c.def}`, x + cw / 2, y + 276);
+    ctx.fillText(`攻击 ${c.atk} · 攻速 ${c.atkSpeed} · 射程 ${c.range}`, x + cw / 2, y + 294);
+  });
+
+  ctx.fillStyle = '#64748b';
+  ctx.font = '13px system-ui';
+  ctx.fillText('点选一个职业进入第一张地图 · 局内不可更换', W / 2, 492);
+}
+
+function drawClassPreview(cx, cy, id, c) {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 62);
+  g.addColorStop(0, c.color + '55');
+  g.addColorStop(1, c.color + '00');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, 62, 0, 7); ctx.fill();
+
+  ctx.fillStyle = '#1e293b';
+  roundRect(-22, -8, 44, 54, 14);
+  ctx.fill();
+
+  ctx.fillStyle = c.accent;
+  roundRect(-18, 18, 36, 16, 6);
+  ctx.fill();
+
+  ctx.fillStyle = '#f1c9a5';
+  ctx.beginPath(); ctx.arc(0, -26, 19, 0, 7); ctx.fill();
+
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath(); ctx.arc(0, -42, 9, 0, 7); ctx.fill();
+
+  if (id === 'sword') {
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(18, 12); ctx.lineTo(46, -22); ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(18, 12, 6, 0, 7); ctx.fill();
+  } else if (id === 'mage') {
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(22, 30); ctx.lineTo(32, -22); ctx.stroke();
+    ctx.fillStyle = '#60a5fa';
+    ctx.beginPath(); ctx.arc(32, -28, 12, 0, 7); ctx.fill();
+    ctx.fillStyle = '#dbeafe';
+    ctx.beginPath(); ctx.arc(32, -28, 5, 0, 7); ctx.fill();
+  } else {
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(28, 4, 22, -1.2, 1.2); ctx.stroke();
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(34, -14); ctx.lineTo(34, 22); ctx.stroke();
+  }
+
+  ctx.restore();
+}
+ function wrapText(text, cx, y, maxW, lineH) {
+  ctx.font = '12px system-ui';
+  const words = text.split('');
+  let line = '';
+  let yy = y;
+  for (let i = 0; i < words.length; i++) {
+    const test = line + words[i];
+    if (ctx.measureText(test).width > maxW && line.length > 0) {
+      ctx.fillText(line, cx, yy);
+      line = words[i];
+      yy += lineH;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line, cx, yy);
+}
+
+function drawLevelUp() {
+  const cw = 210, ch = 190, gap = 18;
+  const totalW = cw * 3 + gap * 2;
+  const sx = (W - totalW) / 2;
+  const cardY = 70;
+
+  ctx.fillStyle = 'rgba(6,8,12,0.62)';
+  roundRect(sx - 24, cardY - 54, totalW + 48, ch + 96, 16);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(253,224,71,0.45)';
+  ctx.lineWidth = 2;
+  roundRect(sx - 24, cardY - 54, totalW + 48, ch + 96, 16);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 24px system-ui';
+  ctx.fillText(`升级！Lv.${player.level} · 三选一`, W / 2, cardY - 18);
+
+  currentOptions.forEach((u, i) => {
+    const x = sx + i * (cw + gap);
+
+    ctx.fillStyle = 'rgba(18,22,30,0.96)';
+    roundRect(x, cardY, cw, ch, 14);
+    ctx.fill();
+
+    ctx.strokeStyle = u.color;
+    ctx.lineWidth = 2;
+    roundRect(x, cardY, cw, ch, 14);
+    ctx.stroke();
+
+    ctx.fillStyle = u.color + '33';
+    ctx.beginPath();
+    ctx.arc(x + cw / 2, cardY + 46, 28, 0, 7);
+    ctx.fill();
+
+    ctx.fillStyle = u.color;
+    ctx.font = 'bold 22px system-ui';
+    ctx.fillText(u.name[0], x + cw / 2, cardY + 54);
+
+    ctx.fillStyle = u.color;
+    ctx.font = 'bold 18px system-ui';
+    ctx.fillText(u.name, x + cw / 2, cardY + 102);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '13px system-ui';
+    ctx.fillText(u.desc, x + cw / 2, cardY + 130);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px system-ui';
+    ctx.fillText('点击选择', x + cw / 2, cardY + 170);
+  });
+
+  if (levelQueue > 1) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '12px system-ui';
+    ctx.fillText(`还有 ${levelQueue - 1} 次升级待选择`, W / 2, cardY + ch + 28);
+  }
+}
+ function drawSkillSelect() {
+  const cw = 240, ch = 210, gap = 18;
+  const totalW = cw * 3 + gap * 2;
+  const sx = (W - totalW) / 2;
+  const cardY = 66;
+
+  ctx.fillStyle = 'rgba(6,8,12,0.66)';
+  roundRect(sx - 24, cardY - 56, totalW + 48, ch + 102, 16);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(103,232,249,0.5)';
+  ctx.lineWidth = 2;
+  roundRect(sx - 24, cardY - 56, totalW + 48, ch + 102, 16);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#a5f3fc';
+  ctx.font = 'bold 24px system-ui';
+  ctx.fillText(`Lv.${player.level} 本命技能三选一`, W / 2, cardY - 20);
+
+  currentSkills.forEach((s, i) => {
+    const x = sx + i * (cw + gap);
+
+    ctx.fillStyle = 'rgba(18,22,30,0.96)';
+    roundRect(x, cardY, cw, ch, 14);
+    ctx.fill();
+
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 2;
+    roundRect(x, cardY, cw, ch, 14);
+    ctx.stroke();
+
+    ctx.fillStyle = s.color + '33';
+    ctx.beginPath();
+    ctx.arc(x + cw / 2, cardY + 48, 30, 0, 7);
+    ctx.fill();
+
+    ctx.fillStyle = s.color;
+    ctx.font = 'bold 24px system-ui';
+    ctx.fillText(s.name[0], x + cw / 2, cardY + 57);
+
+    ctx.fillStyle = s.color;
+    ctx.font = 'bold 19px system-ui';
+    ctx.fillText(s.name, x + cw / 2, cardY + 106);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '12px system-ui';
+    wrapText(s.desc, x + cw / 2, cardY + 132, cw - 30, 17);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px system-ui';
+    ctx.fillText(`冷却 ${s.cd}s · 点击学习`, x + cw / 2, cardY + 192);
+  });
+ }
+ function drawBigMap() {
+  ctx.fillStyle = 'rgba(6,8,12,0.86)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 26px system-ui';
+  ctx.fillText(`${mapDef.name} 全图（暂停中）`, W / 2, 52);
+
+  const mw = 760, mh = 380;
+  const mx = (W - mw) / 2, my = 82;
+
+  ctx.fillStyle = '#111827';
+  roundRect(mx, my, mw, mh, 14);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 2;
+  roundRect(mx, my, mw, mh, 14);
+  ctx.stroke();
+
+  const pad = 18;
+  const sx = (mw - pad * 2) / mapDef.w;
+  const sy = (mh - pad * 2) / mapDef.h;
+  const ox = mx + pad, oy = my + pad;
+
+  ctx.fillStyle = 'rgba(148,163,184,0.5)';
+  for (const o of obstacles) {
+    ctx.beginPath();
+    ctx.arc(ox + o.x * sx, oy + o.y * sy, o.type === 'hill' ? 3 : 1.5, 0, 7);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = 'rgba(248,113,113,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(
+    ox + mapDef.bossX * sx,
+    oy + mapDef.bossY * sy,
+    mapDef.territoryR * sx,
+    mapDef.territoryR * sy,
+    0, 0, 7
+  );
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(248,113,113,0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(
+    ox + mapDef.bossX * sx,
+    oy + mapDef.bossY * sy,
+    mapDef.territoryR * sx,
+    mapDef.territoryR * sy,
+    0, 0, 7
+  );
+  ctx.stroke();
+
+  if (boss) {
+    ctx.fillStyle = boss.alive ? '#f87171' : '#64748b';
+    ctx.beginPath();
+    ctx.arc(ox + boss.x * sx, oy + boss.y * sy, 6, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = boss.alive ? '#fecaca' : '#94a3b8';
+    ctx.font = '12px system-ui';
+    ctx.fillText('Boss', ox + boss.x * sx, oy + boss.y * sy - 11);
+  }
+
+  if (portal) {
+    ctx.fillStyle = '#67e8f9';
+    ctx.beginPath();
+    ctx.arc(ox + portal.x * sx, oy + portal.y * sy, 7, 0, 7);
+    ctx.fill();
+    ctx.fillStyle = '#cffafe';
+    ctx.font = '12px system-ui';
+    ctx.fillText('传送门', ox + portal.x * sx, oy + portal.y * sy - 11);
+  }
+
+  if (player) {
+    const px = ox + player.x * sx;
+    const py = oy + player.y * sy;
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(px, py, 7, 0, 7);
+    ctx.fill();
+
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px, py, 12 + Math.sin(gameTime * 5) * 2, 0, 7);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px system-ui';
+    ctx.fillText('你在这里', px, py + 24);
+  }
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '14px system-ui';
+  ctx.fillText('红圈为 Boss 领地 · 点击任意位置关闭并继续', W / 2, 492);
+ }
+ function drawPause() {
+  ctx.fillStyle = 'rgba(6,8,12,0.78)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 40px system-ui';
+  ctx.fillText('已暂停', W / 2, 240);
+
+  ctx.fillStyle = '#facc15';
+  roundRect(W / 2 - 100, 290, 200, 58, 14);
+  ctx.fill();
+
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 22px system-ui';
+  ctx.fillText('点击继续', W / 2, 327);
+}
+
+function drawResult(won) {
+  ctx.fillStyle = won ? 'rgba(6,18,10,0.86)' : 'rgba(24,6,6,0.86)';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+
+  if (won) {
+    ctx.fillStyle = '#4ade80';
+    ctx.font = 'bold 48px system-ui';
+    ctx.fillText('渡劫成功！击败天魔尊', W / 2, 195);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '19px system-ui';
+    ctx.fillText(`职业：${CLASS_DEFS[player.classId].name} · 等级 ${player.level}`, W / 2, 246);
+    ctx.fillText(`击杀魔物：${stats.kills}`, W / 2, 278);
+  } else {
+    ctx.fillStyle = '#f87171';
+    ctx.font = 'bold 48px system-ui';
+    ctx.fillText('道消身陨', W / 2, 195);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '19px system-ui';
+    ctx.fillText(`止步于：${mapDef.name}（${mapDef.difficulty}）`, W / 2, 246);
+    ctx.fillText(`职业：${CLASS_DEFS[player.classId].name} · 等级 ${player.level} · 击杀 ${stats.kills}`, W / 2, 278);
+  }
+
+  ctx.fillStyle = '#facc15';
+  roundRect(W / 2 - 110, 345, 220, 62, 16);
+  ctx.fill();
+
+  ctx.fillStyle = '#111827';
+  ctx.font = 'bold 23px system-ui';
+  ctx.fillText('重新开始', W / 2, 384);
+}
+ function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  if (mode === 'title' || mode === 'class') {
+    ctx.fillStyle = '#0b1118';
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) {
+      const x = (i * 137) % W;
+      const y = (i * 89) % H;
+      const a = 0.15 + Math.sin(gameTime * 2 + i) * 0.1;
+      ctx.fillStyle = `rgba(253,224,71,${a})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.6, 0, 7);
+      ctx.fill();
+    }
+  } else {
+    drawWorld();
+    drawTelegraphs();
+    drawExpOrbs();
+    drawEnemies();
+    drawProjectiles();
+    drawEnemyProjectiles();
+    drawPlayer();
+    drawEffects();
+    drawHUD();
+  }
+
+  drawOverlays();
+
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 0.95);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.45)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+ }
+ const pointers = new Map();
+
+function canvasPos(e) {
+  const r = cv.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (W / r.width),
+    y: (e.clientY - r.top) * (H / r.height)
+  };
+}
+
+function onPointerDown(e) {
+  e.preventDefault();
+  if (mode === 'title' || mode === 'class' || mode === 'levelup' || mode === 'skillselect' || mode === 'map' || mode === 'paused' || mode === 'won' || mode === 'lost') {
+    releaseAllInputs();
+  }
+
+  const p = canvasPos(e);
+  pointers.set(e.pointerId, p);
+
+  if (mode === 'title') {
+    if (p.x > W / 2 - 115 && p.x < W / 2 + 115 && p.y > 350 && p.y < 414) {
+      mode = 'class';
+    }
+    return;
+  }
+
+  if (mode === 'class') {
+    const ids = ['sword','mage','archer'];
+    const cw = 246, ch = 310, gap = 26;
+    const totalW = cw * 3 + gap * 2;
+    const sx = (W - totalW) / 2;
+    const y = 140;
+    for (let i = 0; i < 3; i++) {
+      const x = sx + i * (cw + gap);
+      if (p.x >= x && p.x <= x + cw && p.y >= y && p.y <= y + ch) {
+        chosenClass = ids[i];
+        resetRun();
+        return;
+      }
+    }
+    return;
+  }
+
+  if (mode === 'levelup') {
+    const cw = 210, ch = 190, gap = 18;
+    const totalW = cw * 3 + gap * 2;
+    const sx = (W - totalW) / 2;
+    const cardY = 70;
+    for (let i = 0; i < currentOptions.length; i++) {
+      const x = sx + i * (cw + gap);
+      if (p.x >= x && p.x <= x + cw && p.y >= cardY && p.y <= cardY + ch) {
+        applyUpgrade(currentOptions[i].id);
+        return;
+      }
+    }
+    return;
+  }
+
+  if (mode === 'skillselect') {
+    const cw = 240, ch = 210, gap = 18;
+    const totalW = cw * 3 + gap * 2;
+    const sx = (W - totalW) / 2;
+    const cardY = 66;
+    for (let i = 0; i < currentSkills.length; i++) {
+      const x = sx + i * (cw + gap);
+      if (p.x >= x && p.x <= x + cw && p.y >= cardY && p.y <= cardY + ch) {
+        chooseSkill(currentSkills[i].id);
+        return;
+      }
+    }
+    return;
+  }
+   if (mode === 'map') {
+    mode = 'playing';
+    return;
+  }
+
+  if (mode === 'paused') {
+    if (p.x > W / 2 - 100 && p.x < W / 2 + 100 && p.y > 290 && p.y < 348) {
+      mode = 'playing';
+    }
+    return;
+  }
+
+  if (mode === 'won' || mode === 'lost') {
+    if (p.x > W / 2 - 110 && p.x < W / 2 + 110 && p.y > 345 && p.y < 407) {
+      mode = 'title';
+    }
+    return;
+  }
+
+  if (mode !== 'playing') return;
+
+  if (p.x >= 14 && p.x <= 154 && p.y >= 96 && p.y <= 196) {
+    mode = 'map';
+    releaseAllInputs();
+    return;
+  }
+
+  if (portal) {
+    const bx = W - 98, by = H - 190;
+    if (Math.abs(p.x - bx) < 54 && Math.abs(p.y - by) < 28) {
+      const d = Math.hypot(player.x - portal.x, player.y - portal.y);
+      if (d <= 135) {
+        if (mapIndex >= MAP_DEFS.length - 1) {
+          mode = 'won';
+          releaseAllInputs();
+        } else {
+          loadMap(mapIndex + 1, false);
+        }
+        return;
+      }
+    }
+  }
+
+  if (player && player.skillId) {
+    const sdist = Math.hypot(p.x - skillBtn.x, p.y - skillBtn.y);
+    if (sdist <= skillBtn.r + 16) {
+      skillBtn.active = true;
+      skillBtn.pointerId = e.pointerId;
+      try { cv.setPointerCapture(e.pointerId); } catch(err) {}
+      tryCastSkill();
+      return;
+    }
+  }
+
+  const adist = Math.hypot(p.x - attackBtn.x, p.y - attackBtn.y);
+  if (adist <= attackBtn.r + 18) {
+    attackBtn.active = true;
+    attackBtn.pointerId = e.pointerId;
+    try { cv.setPointerCapture(e.pointerId); } catch(err) {}
+    return;
+  }
+
+  if (p.x < 240 && p.y > H - 230) {
+    stick.active = true;
+    stick.pointerId = e.pointerId;
+    stick.bx = p.x;
+    stick.by = p.y;
+    stick.dx = 0;
+    stick.dy = 0;
+    return;
+  }
+}
+ function onPointerMove(e) {
+  if (!pointers.has(e.pointerId)) return;
+  const p = canvasPos(e);
+  pointers.set(e.pointerId, p);
+
+  if (stick.active && stick.pointerId === e.pointerId) {
+    const dx = p.x - stick.bx;
+    const dy = p.y - stick.by;
+    const len = Math.hypot(dx, dy);
+    const maxR = 40;
+    if (len > maxR) {
+      stick.dx = dx / len;
+      stick.dy = dy / len;
+    } else if (len > 4) {
+      stick.dx = dx / maxR;
+      stick.dy = dy / maxR;
+    } else {
+      stick.dx = 0;
+      stick.dy = 0;
+    }
+  }
+}
+
+function onPointerUp(e) {
+  pointers.delete(e.pointerId);
+
+  if (stick.active && stick.pointerId === e.pointerId) {
+    stick.active = false;
+    stick.pointerId = null;
+    stick.dx = 0;
+    stick.dy = 0;
+    stick.bx = 104;
+    stick.by = H - 104;
+  }
+
+  if (attackBtn.active && attackBtn.pointerId === e.pointerId) {
+    attackBtn.active = false;
+    attackBtn.pointerId = null;
+  }
+
+  if (skillBtn.active && skillBtn.pointerId === e.pointerId) {
+    skillBtn.active = false;
+    skillBtn.pointerId = null;
+  }
+}
+
+function releaseAllInputs() {
+  stick.active = false;
+  stick.pointerId = null;
+  stick.dx = 0;
+  stick.dy = 0;
+  stick.bx = 104;
+  stick.by = H - 104;
+  attackBtn.active = false;
+  attackBtn.pointerId = null;
+  skillBtn.active = false;
+  skillBtn.pointerId = null;
+  pointers.clear();
+}
+ cv.addEventListener('pointerdown', onPointerDown, { passive:false });
+window.addEventListener('pointermove', onPointerMove, { passive:false });
+window.addEventListener('pointerup', onPointerUp);
+window.addEventListener('pointercancel', onPointerUp);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+
+  if (k === 'm') {
+    if (mode === 'playing') {
+      mode = 'map';
+      releaseAllInputs();
+    } else if (mode === 'map') {
+      mode = 'playing';
+    }
+  }
+  if (k === 'p') {
+    if (mode === 'playing') mode = 'paused';
+    else if (mode === 'paused') mode = 'playing';
+  }
+  if (k === 'k' && mode === 'playing') {
+    tryCastSkill();
+  }
+});
+
+window.addEventListener('keyup', e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  if (mode === 'playing') {
+    update(dt);
+  } else {
+    gameTime += dt;
+    for (const t of floatTexts) {
+      t.life -= dt;
+    }
+    floatTexts = floatTexts.filter(t => t.life > 0);
+  }
+
+  render();
+  requestAnimationFrame(loop);
+}
+
+lastTime = performance.now();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
+ 
+
+ 
+ 
+   
+ 
+ 
+ 
+ 
+ 
