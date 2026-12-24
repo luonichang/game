@@ -22,6 +22,14 @@ cv.width=W*DPR;cv.height=H*DPR;
 function resizeCanvas(){const vw=window.innerWidth,vh=window.innerHeight,sc=Math.min(vw/W,vh/H);cv.style.width=(W*sc)+'px';cv.style.height=(H*sc)+'px'}
 window.addEventListener('resize',resizeCanvas);resizeCanvas();
 
+/* ===== 立绘图片预加载 ===== */
+const PORTRAIT_IMG={};
+['sword','mage','archer'].forEach(id=>{
+  const im=new Image();
+  im.src='portrait_'+id+'.png';
+  PORTRAIT_IMG[id]=im;
+});
+
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a.length?a[Math.random()*a.length|0]:null,d2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy};
 const F=c=>{ctx.fillStyle=c},S=(c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w||1},T=(t,x,y,s,c,a,b)=>{ctx.fillStyle=c||'#fff';ctx.font=(b?'bold ':'')+(s||14)+'px system-ui';ctx.textAlign=a||'left';ctx.fillText(t,x,y)};
 const R=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()};
@@ -744,6 +752,7 @@ if(h.arrow){S('#bbf7d0',2);ctx.beginPath();ctx.moveTo(p.x,p.y-(1-prog)*80);ctx.l
 ctx.restore()}}
 }
 
+/* 局内角色模型仍保留程序绘制（与立绘图片分离） */
 function drawPlayer(){if(!player)return;
 const p=worldToScreen(player.x,player.y),c=CLASS_DEFS[player.classId];
 ctx.save();ctx.translate(p.x,p.y);
@@ -928,13 +937,10 @@ ctx.fillStyle='#fecaca';ctx.font='bold 13px system-ui';ctx.textBaseline='middle'
 else T('空存档',x+cw/2,y+140,16,'#64748b')}
 FB('#334155',W/2-80,430,160,48,12);T('返回主页',W/2,460,18,'#e2e8f0','center',true)}
 
-/* 角色页面：左侧竖排角色选择，中间立绘，右侧属性 */
 function drawCharacters(){
 ctx.fillStyle='rgba(6,8,12,0.94)';ctx.fillRect(0,0,W,H);
 FB('#1e293b',16,14,88,38,10);SB('#94a3b8',16,14,88,38,10,1.5);T('← 返回',60,38,15,'#e2e8f0','center',true);
 T('角色图鉴',W/2,38,26,'#fde68a','center',true);
-
-// 左侧竖排选择器
 const ids=['sword','mage','archer'];
 const selX=20,selY=96,selW=104,selH=40,selGap=8;
 ids.forEach((id,i)=>{
@@ -943,17 +949,13 @@ FB(charView===id?'rgba(250,204,21,0.22)':'rgba(30,41,59,0.82)',selX,y,selW,selH,
 SB(charView===id?c.color:'rgba(255,255,255,0.2)',selX,y,selW,selH,10,2);
 T(c.name,selX+selW/2,y+26,17,charView===id?c.color:'#cbd5e1','center',true);
 });
-
 const c=CLASS_DEFS[charView];
-// 立绘框
 const boxX=148,boxY=96,boxW=356,boxH=384;
 FB('rgba(15,23,42,0.85)',boxX,boxY,boxW,boxH,16);
 SB(c.color,boxX,boxY,boxW,boxH,16,2);
 T(c.name,boxX+boxW/2,boxY+34,24,c.color,'center',true);
 T(c.short,boxX+boxW/2,boxY+58,13,'#94a3b8','center');
 drawCharacterPortrait(boxX+boxW/2,boxY+boxH/2+24,charView,c);
-
-// 右侧属性框
 const rx=524,ry=96,rw=416,rh=384;
 FB('rgba(15,23,42,0.85)',rx,ry,rw,rh,16);
 SB('rgba(255,255,255,0.18)',rx,ry,rw,rh,16,1.5);
@@ -979,35 +981,26 @@ rightLines.forEach((l,i)=>{const yy=ry+72+i*34;T(l[0],rx+232,yy,13,'#94a3b8');T(
 wrapText(c.desc,rx+rw/2,ry+320,rw-48,20,'#94a3b8');
 }
 
+/* 使用上传立绘替换角色页占位 */
 function drawCharacterPortrait(cx,cy,id,c){
-ctx.save();ctx.translate(cx,cy);
-const g=ctx.createRadialGradient(0,0,10,0,0,150);g.addColorStop(0,c.color+'33');g.addColorStop(1,c.color+'00');F(g);ctx.beginPath();ctx.arc(0,0,150,0,7);ctx.fill();
-F('rgba(0,0,0,0.35)');ctx.beginPath();ctx.ellipse(0,115,70,20,0,0,7);ctx.fill();
-ctx.scale(2.4,2.4);
-const bob=Math.sin(gameTime*2)*1.2;
-if(id==='sword'){
-F('#334155');R(-12,-14+bob,24,28,8);ctx.fill();F(c.accent);R(-13,-4+bob,26,14,5);ctx.fill();
-F('#f1c9a5');ctx.beginPath();ctx.arc(0,-24+bob,12,0,7);ctx.fill();
-F('#1f2937');ctx.beginPath();ctx.arc(0,-34+bob,6,0,7);ctx.fill();ctx.fillRect(-7,-30+bob,14,4);
-S('#e5e7eb',4);ctx.beginPath();ctx.moveTo(14,-6+bob);ctx.lineTo(38,-28+bob);ctx.stroke();
-F('#fbbf24');ctx.beginPath();ctx.arc(14,-6+bob,4,0,7);ctx.fill();
+  ctx.save();ctx.translate(cx,cy);
+  const img=PORTRAIT_IMG[id];
+  const g=ctx.createRadialGradient(0,0,10,0,0,150);
+  g.addColorStop(0,c.color+'33');g.addColorStop(1,c.color+'00');
+  F(g);ctx.beginPath();ctx.arc(0,0,150,0,7);ctx.fill();
+  F('rgba(0,0,0,0.35)');ctx.beginPath();ctx.ellipse(0,115,70,20,0,0,7);ctx.fill();
+  if(img&&img.complete&&img.naturalWidth>0){
+    const maxW=280,maxH=280,r=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);
+    const w=img.naturalWidth*r,h=img.naturalHeight*r;
+    ctx.drawImage(img,-w/2,-h/2-6,w,h);
+  }else{
+    F(c.color+'44');ctx.beginPath();ctx.arc(0,0,90,0,7);ctx.fill();
+    T('立绘未加载',0,5,18,'#e2e8f0','center',true);
+  }
+  ctx.restore();
 }
-else if(id==='mage'){
-F('#1e3a8a');R(-12,-14+bob,24,30,9);ctx.fill();F(c.color);R(-9,-2+bob,18,10,4);ctx.fill();
-F('#f1c9a5');ctx.beginPath();ctx.arc(0,-24+bob,12,0,7);ctx.fill();
-F('#1e40af');ctx.beginPath();ctx.moveTo(-10,-32+bob);ctx.lineTo(0,-42+bob);ctx.lineTo(10,-32+bob);ctx.closePath();ctx.fill();
-S('#93c5fd',3);ctx.beginPath();ctx.moveTo(20,12+bob);ctx.lineTo(30,-28+bob);ctx.stroke();
-const glow=.7+Math.sin(gameTime*6)*.2;F(`rgba(96,165,250,${glow})`);ctx.beginPath();ctx.arc(30,-30+bob,9,0,7);ctx.fill();F('#dbeafe');ctx.beginPath();ctx.arc(30,-30+bob,4,0,7);ctx.fill();
-}
-else{
-F('#14532d');R(-11,-14+bob,22,28,8);ctx.fill();F(c.accent);R(-12,-4+bob,24,10,4);ctx.fill();
-F('#f1c9a5');ctx.beginPath();ctx.arc(0,-24+bob,12,0,7);ctx.fill();
-F('#166534');ctx.beginPath();ctx.ellipse(0,-32+bob,16,6,0,0,7);ctx.fill();
-S('#d97706',3);ctx.beginPath();ctx.arc(22,-8+bob,18,-1.2,1.2);ctx.stroke();
-S('#e5e7eb',1.5);ctx.beginPath();ctx.moveTo(26,-22+bob);ctx.lineTo(26,8+bob);ctx.stroke();
-}
-ctx.restore()}
 
+/* 使用上传立绘替换开始游戏后的职业选择卡片 */
 function drawClassSelect(){ctx.fillStyle='rgba(6,8,12,0.9)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';
 T('选择你的修仙之道',W/2,92,34,'#fde68a','center',true);
 const ids=['sword','mage','archer'],cw=246,ch=310,gap=26,totalW=cw*3+gap*2,sx=(W-totalW)/2;
@@ -1021,15 +1014,21 @@ T(`血量 ${c.maxHp} · 防御 ${c.def}`,x+cw/2,y+276,11,'#cbd5e1','center');
 T(`攻击 ${c.atk} · 攻速 ${c.atkSpeed} · 射程 ${c.range}`,x+cw/2,y+294,11,'#cbd5e1','center')});
 T('点选职业进入第一张地图 · 局内不可更换',W/2,492,13,'#64748b')}
 
-function drawClassPreview(cx,cy,id,c){ctx.save();ctx.translate(cx,cy);
-F(c.color+'44');ctx.beginPath();ctx.arc(0,0,58,0,7);ctx.fill();
-F('#1e293b');R(-22,-8,44,54,14);ctx.fill();F(c.accent);R(-18,18,36,16,6);ctx.fill();
-F('#f1c9a5');ctx.beginPath();ctx.arc(0,-26,19,0,7);ctx.fill();
-F('#1f2937');ctx.beginPath();ctx.arc(0,-42,9,0,7);ctx.fill();
-if(id==='sword'){S('#f8fafc',5);ctx.beginPath();ctx.moveTo(18,12);ctx.lineTo(46,-22);ctx.stroke();F('#fbbf24');ctx.beginPath();ctx.arc(18,12,6,0,7);ctx.fill()}
-else if(id==='mage'){S('#93c5fd',4);ctx.beginPath();ctx.moveTo(22,30);ctx.lineTo(32,-22);ctx.stroke();F('#60a5fa');ctx.beginPath();ctx.arc(32,-28,12,0,7);ctx.fill();F('#dbeafe');ctx.beginPath();ctx.arc(32,-28,5,0,7);ctx.fill()}
-else{S('#d97706',4);ctx.beginPath();ctx.arc(28,4,22,-1.2,1.2);ctx.stroke();S('#e5e7eb',2);ctx.beginPath();ctx.moveTo(34,-14);ctx.lineTo(34,22);ctx.stroke()}
-ctx.restore()}
+/* 使用上传立绘替换职业选择卡片中的占位小人 */
+function drawClassPreview(cx,cy,id,c){
+  ctx.save();ctx.translate(cx,cy);
+  F(c.color+'33');ctx.beginPath();ctx.arc(0,0,64,0,7);ctx.fill();
+  const img=PORTRAIT_IMG[id];
+  if(img&&img.complete&&img.naturalWidth>0){
+    const maxW=170,maxH=165,r=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);
+    const w=img.naturalWidth*r,h=img.naturalHeight*r;
+    ctx.drawImage(img,-w/2,-h/2-4,w,h);
+  }else{
+    F('#1e293b');ctx.beginPath();ctx.arc(0,0,36,0,7);ctx.fill();
+    T('未加载',0,6,16,'#cbd5e1','center',true);
+  }
+  ctx.restore();
+}
 
 function wrapText(text,cx,y,maxW,lineH,color){ctx.font='12px system-ui';F(color||'#94a3b8');ctx.textAlign='center';
 const words=text.split('');let line='',yy=y;
@@ -1213,80 +1212,3 @@ lastTime=performance.now();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-<script>
-(function(){
-  const cv=document.getElementById('game');
-  const ctx=cv.getContext('2d');
-  const imgs={};
-  ['sword','mage','archer'].forEach(id=>{
-    const im=new Image();
-    im.src='portrait_'+id+'.png';
-    imgs[id]=im;
-  });
-
-  let inCharPage=false;
-  let curChar='sword';
-
-  function getPos(e){
-    const r=cv.getBoundingClientRect();
-    return {
-      x:(e.clientX-r.left)*(960/r.width),
-      y:(e.clientY-r.top)*(540/r.height)
-    };
-  }
-
-  cv.addEventListener('pointerdown',e=>{
-    const p=getPos(e);
-    if(!inCharPage){
-      if(p.x>480-115&&p.x<480+115&&p.y>405&&p.y<453){
-        inCharPage=true;
-        curChar='sword';
-      }
-      return;
-    }
-    // 返回按钮
-    if(p.x>16&&p.x<104&&p.y>14&&p.y<52){
-      inCharPage=false;
-      return;
-    }
-    // 左侧竖排角色选择
-    const ids=['sword','mage','archer'];
-    const selX=20,selY=96,selW=104,selH=40,selGap=8;
-    for(let i=0;i<ids.length;i++){
-      const y=selY+i*(selH+selGap);
-      if(p.x>=selX&&p.x<=selX+selW&&p.y>=y&&p.y<=y+selH){
-        curChar=ids[i];
-      }
-    }
-  },true);
-
-  function overlayLoop(){
-    if(inCharPage){
-      const DPR=cv.width/960;
-      ctx.setTransform(DPR,0,0,DPR,0,0);
-
-      // 擦掉原来的占位小人区域
-      ctx.fillStyle='#101826';
-      ctx.fillRect(152,162,348,314);
-
-      const img=imgs[curChar];
-      if(img&&img.complete&&img.naturalWidth>0){
-        const cx=148+356/2;
-        const cy=96+384/2+24;
-        const maxW=280,maxH=280;
-        const ratio=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);
-        const w=img.naturalWidth*ratio;
-        const h=img.naturalHeight*ratio;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(152,162,348,314);
-        ctx.clip();
-        ctx.drawImage(img,cx-w/2,cy-h/2,w,h);
-        ctx.restore();
-      }
-    }
-    requestAnimationFrame(overlayLoop);
-  }
-  requestAnimationFrame(overlayLoop);
-})();
-</script>
