@@ -1213,3 +1213,80 @@ lastTime=performance.now();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+<script>
+(function(){
+  const cv=document.getElementById('game');
+  const ctx=cv.getContext('2d');
+  const imgs={};
+  ['sword','mage','archer'].forEach(id=>{
+    const im=new Image();
+    im.src='portrait_'+id+'.png';
+    imgs[id]=im;
+  });
+
+  let inCharPage=false;
+  let curChar='sword';
+
+  function getPos(e){
+    const r=cv.getBoundingClientRect();
+    return {
+      x:(e.clientX-r.left)*(960/r.width),
+      y:(e.clientY-r.top)*(540/r.height)
+    };
+  }
+
+  cv.addEventListener('pointerdown',e=>{
+    const p=getPos(e);
+    if(!inCharPage){
+      if(p.x>480-115&&p.x<480+115&&p.y>405&&p.y<453){
+        inCharPage=true;
+        curChar='sword';
+      }
+      return;
+    }
+    // 返回按钮
+    if(p.x>16&&p.x<104&&p.y>14&&p.y<52){
+      inCharPage=false;
+      return;
+    }
+    // 左侧竖排角色选择
+    const ids=['sword','mage','archer'];
+    const selX=20,selY=96,selW=104,selH=40,selGap=8;
+    for(let i=0;i<ids.length;i++){
+      const y=selY+i*(selH+selGap);
+      if(p.x>=selX&&p.x<=selX+selW&&p.y>=y&&p.y<=y+selH){
+        curChar=ids[i];
+      }
+    }
+  },true);
+
+  function overlayLoop(){
+    if(inCharPage){
+      const DPR=cv.width/960;
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+
+      // 擦掉原来的占位小人区域
+      ctx.fillStyle='#101826';
+      ctx.fillRect(152,162,348,314);
+
+      const img=imgs[curChar];
+      if(img&&img.complete&&img.naturalWidth>0){
+        const cx=148+356/2;
+        const cy=96+384/2+24;
+        const maxW=280,maxH=280;
+        const ratio=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight);
+        const w=img.naturalWidth*ratio;
+        const h=img.naturalHeight*ratio;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(152,162,348,314);
+        ctx.clip();
+        ctx.drawImage(img,cx-w/2,cy-h/2,w,h);
+        ctx.restore();
+      }
+    }
+    requestAnimationFrame(overlayLoop);
+  }
+  requestAnimationFrame(overlayLoop);
+})();
+</script>
