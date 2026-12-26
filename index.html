@@ -995,7 +995,7 @@ function drawCharacterPortrait(cx,cy,id,c){
     ctx.drawImage(img,-w/2,-h/2-6,w,h);
   }else{
     F(c.color+'44');ctx.beginPath();ctx.arc(0,0,90,0,7);ctx.fill();
-    T('立绘未加载',0,5,18,'#e2e8f0','center',true);
+        const st=!img?'无图对象':(img.complete?('失败 nw='+img.naturalWidth+' '+img.src.slice(-26)):'加载中...');T(st,0,5,12,'#fecaca','center',true);
   }
   ctx.restore();
 }
