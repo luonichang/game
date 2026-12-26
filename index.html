@@ -29,6 +29,12 @@ const PORTRAIT_IMG={};
   im.src='portrait_'+id+'.png';
   PORTRAIT_IMG[id]=im;
 });
+const PLAYER_IMG={};
+['sword','mage','archer'].forEach(id=>{
+  const im=new Image();
+  im.src='player_'+id+'.png';
+  PLAYER_IMG[id]=im;
+});
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a.length?a[Math.random()*a.length|0]:null,d2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy};
 const F=c=>{ctx.fillStyle=c},S=(c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w||1},T=(t,x,y,s,c,a,b)=>{ctx.fillStyle=c||'#fff';ctx.font=(b?'bold ':'')+(s||14)+'px system-ui';ctx.textAlign=a||'left';ctx.fillText(t,x,y)};
@@ -760,7 +766,9 @@ F('rgba(0,0,0,0.45)');ctx.beginPath();ctx.ellipse(0,10,20,9,0,0,7);ctx.fill();
 if(player.shieldTimer>0){S('rgba(253,224,71,0.85)',3);ctx.beginPath();ctx.arc(0,-6,30,0,7);ctx.stroke();F('rgba(253,224,71,0.12)');ctx.beginPath();ctx.arc(0,-6,30,0,7);ctx.fill()}
 if(player.multiShotTimer>0){S('rgba(251,191,36,0.8)',2);ctx.beginPath();ctx.arc(0,-6,24+Math.sin(gameTime*8)*2,0,7);ctx.stroke()}
 const bob=Math.sin(player.walk)*2,dir=player.facingX>=0?1:-1;
-if(player.classId==='sword'){
+const img=PLAYER_IMG[player.classId];
+if(img&&img.complete&&img.naturalWidth>0){const h=64,w=h*img.naturalWidth/img.naturalHeight;ctx.save();ctx.scale(dir,1);ctx.drawImage(img,-w/2,10-h,w,h);ctx.restore()}
+else if(player.classId==='sword'){
 F('#334155');R(-12,-14+bob,24,28,8);ctx.fill();
 F(c.accent);R(-13,-4+bob,26,14,5);ctx.fill();
 F('#f1c9a5');ctx.beginPath();ctx.arc(0,-24+bob,12,0,7);ctx.fill();
@@ -995,7 +1003,7 @@ function drawCharacterPortrait(cx,cy,id,c){
     ctx.drawImage(img,-w/2,-h/2-6,w,h);
   }else{
     F(c.color+'44');ctx.beginPath();ctx.arc(0,0,90,0,7);ctx.fill();
-        const st=!img?'无图对象':(img.complete?('失败 nw='+img.naturalWidth+' '+img.src.slice(-26)):'加载中...');T(st,0,5,12,'#fecaca','center',true);
+        T(img?(img.complete?'立绘加载失败':'加载中...'):'立绘未加载',0,5,18,'#e2e8f0','center',true);
   }
   ctx.restore();
 }
