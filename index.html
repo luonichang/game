@@ -22,18 +22,12 @@ cv.width=W*DPR;cv.height=H*DPR;
 function resizeCanvas(){const vw=window.innerWidth,vh=window.innerHeight,sc=Math.min(vw/W,vh/H);cv.style.width=(W*sc)+'px';cv.style.height=(H*sc)+'px'}
 window.addEventListener('resize',resizeCanvas);resizeCanvas();
 
+/* ===== 立绘图片预加载 ===== */
 const PORTRAIT_IMG={};
 ['sword','mage','archer'].forEach(id=>{
   const im=new Image();
   im.src='portrait_'+id+'.png';
   PORTRAIT_IMG[id]=im;
-});
-
-const PLAYER_IMG={};
-['sword','mage','archer'].forEach(id=>{
-  const im=new Image();
-  im.src='player_'+id+'.png';
-  PLAYER_IMG[id]=im;
 });
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a),pick=a=>a.length?a[Math.random()*a.length|0]:null,d2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy};
@@ -78,13 +72,12 @@ archer:{name:'万箭领域',color:'#4ade80',r:250,life:3.4,tick:.38,dmgMul:.36,f
 };
 const MAP_DEFS=[
 {id:0,name:'荒原古矿',difficulty:'简单',bossRealm:'炼气后期',w:7200,h:4800,bg:'#1d241c',gridA:'#263022',gridB:'#2b3626',territoryBg:'#2a1616',territoryGridA:'#3a1d1d',territoryGridB:'#421f1f',accent:'#a3e635',bossX:5800,bossY:2400,territoryR:680,bossName:'山魈妖王',bossHp:7600,bossDmg:38,bossSpeed:64,monsterMul:1,expectedLv:9,
-pool:[{type:'wolf',name:'妖狼',hp:70,dmg:10,spd:80,r:18,exp:5,color:'#9ca3af',ranged:false},{type:'rogue',name:'邪修小妖',hp:92,dmg:13,spd:66,r:19,exp:6,color:'#c084fc',ranged:220},{type:'ghost',name:'游魂',hp:40,dmg:8,spd:62,r:15,exp:4,color:'#93c5fd',ranged:true,attackRange:300,projSpeed:230}]},
+pool:[{type:'wolf',name:'妖狼',hp:70,dmg:10,spd:80,r:18,exp:5,color:'#9ca3af',ranged:false},{type:'rogue',name:'邪修小妖',hp:92,dmg:13,spd:66,r:19,exp:6,color:'#c084fc',ranged:false},{type:'ghost',name:'游魂',hp:40,dmg:8,spd:62,r:15,exp:4,color:'#93c5fd',ranged:true,attackRange:300,projSpeed:230}]},
 {id:1,name:'幽冥古墓',difficulty:'普通',bossRealm:'筑基中期',w:8400,h:5600,bg:'#171b26',gridA:'#202637',gridB:'#252c40',territoryBg:'#261723',territoryGridA:'#361c33',territoryGridB:'#3e1f3b',accent:'#818cf8',bossX:6800,bossY:2800,territoryR:800,bossName:'幽冥尸王',bossHp:22000,bossDmg:68,bossSpeed:68,monsterMul:1.75,expectedLv:16,
 pool:[{type:'corpse',name:'铁甲尸',hp:112,dmg:17,spd:62,r:20,exp:8,color:'#94a3b8',ranged:false},{type:'wraith',name:'厉鬼',hp:86,dmg:15,spd:76,r:18,exp:7,color:'#a78bfa',ranged:false},{type:'bat',name:'血蝠',hp:36,dmg:8,spd:100,r:14,exp:9,color:'#f87171',ranged:true,attackRange:250,projSpeed:260},{type:'bone',name:'骨弓手',hp:52,dmg:12,spd:58,r:17,exp:9,color:'#e5e7eb',ranged:true,attackRange:340,projSpeed:280}]},
 {id:2,name:'血海魔渊',difficulty:'困难',bossRealm:'金丹初期',w:9600,h:6400,bg:'#1f1216',gridA:'#2b171d',gridB:'#331b22',territoryBg:'#321018',territoryGridA:'#45151f',territoryGridB:'#4e1722',accent:'#fb7185',bossX:7800,bossY:3200,territoryR:950,bossName:'天魔尊 · 最终Boss',bossHp:75000,bossDmg:122,bossSpeed:72,monsterMul:2.8,expectedLv:23,
-pool:[{type:'demon',name:'天魔兵',hp:135,dmg:21,spd:80,r:19,exp:10,color:'#fb7185',ranged:false},{type:'asura',name:'修罗',hp:168,dmg:25,spd:74,r:21,exp:11,color:'#f97316',ranged:22},{type:'devour',name:'吞魂兽',hp:58,dmg:13,spd:98,r:16,exp:9,color:'#c084fc',ranged:true,attackRange:290,projSpeed:290},{type:'hexer',name:'魔箭手',hp:66,dmg:16,spd:66,r:17,exp:11,color:'#fde047',ranged:true,attackRange:360,projSpeed:310}]}
+pool:[{type:'demon',name:'天魔兵',hp:135,dmg:21,spd:80,r:19,exp:10,color:'#fb7185',ranged:false},{type:'asura',name:'修罗',hp:168,dmg:25,spd:74,r:21,exp:11,color:'#f97316',ranged:false},{type:'devour',name:'吞魂兽',hp:58,dmg:13,spd:98,r:16,exp:9,color:'#c084fc',ranged:true,attackRange:290,projSpeed:290},{type:'hexer',name:'魔箭手',hp:66,dmg:16,spd:66,r:17,exp:11,color:'#fde047',ranged:true,attackRange:360,projSpeed:310}]}
 ];
-
 const UPGRADES=[
 {id:'atk',name:'攻击力',desc:'攻击 +12%',color:'#f87171',w:{sword:1,mage:1.4,archer:1.5}},
 {id:'hp',name:'生命上限',desc:'上限 +20% 并回血',color:'#4ade80',w:{sword:1.6,mage:.9,archer:.7}},
@@ -759,6 +752,7 @@ if(h.arrow){S('#bbf7d0',2);ctx.beginPath();ctx.moveTo(p.x,p.y-(1-prog)*80);ctx.l
 ctx.restore()}}
 }
 
+/* 局内角色模型仍保留程序绘制（与立绘图片分离） */
 function drawPlayer(){if(!player)return;
 const p=worldToScreen(player.x,player.y),c=CLASS_DEFS[player.classId];
 ctx.save();ctx.translate(p.x,p.y);
@@ -766,14 +760,7 @@ F('rgba(0,0,0,0.45)');ctx.beginPath();ctx.ellipse(0,10,20,9,0,0,7);ctx.fill();
 if(player.shieldTimer>0){S('rgba(253,224,71,0.85)',3);ctx.beginPath();ctx.arc(0,-6,30,0,7);ctx.stroke();F('rgba(253,224,71,0.12)');ctx.beginPath();ctx.arc(0,-6,30,0,7);ctx.fill()}
 if(player.multiShotTimer>0){S('rgba(251,191,36,0.8)',2);ctx.beginPath();ctx.arc(0,-6,24+Math.sin(gameTime*8)*2,0,7);ctx.stroke()}
 const bob=Math.sin(player.walk)*2,dir=player.facingX>=0?1:-1;
-const pimg=PLAYER_IMG[player.classId];
-if(pimg&&pimg.complete&&pimg.naturalWidth>0){
-const sz=72,footY=8+bob*.25;
-ctx.save();
-if(dir<0){ctx.translate(0,footY);ctx.scale(-1,1);ctx.drawImage(pimg,-sz/2,-sz,sz,sz)}
-else ctx.drawImage(pimg,-sz/2,-sz+footY,sz,sz);
-ctx.restore();
-}else if(player.classId==='sword'){
+if(player.classId==='sword'){
 F('#334155');R(-12,-14+bob,24,28,8);ctx.fill();
 F(c.accent);R(-13,-4+bob,26,14,5);ctx.fill();
 F('#f1c9a5');ctx.beginPath();ctx.arc(0,-24+bob,12,0,7);ctx.fill();
@@ -852,6 +839,7 @@ ctx.globalAlpha=1;
 for(const t of floatTexts){const sp=worldToScreen(t.x,t.y);ctx.globalAlpha=clamp(t.life/t.maxLife,0,1);F(t.color);ctx.font='bold 14px system-ui';ctx.textAlign='center';S('rgba(0,0,0,0.7)',3);ctx.strokeText(t.text,sp.x,sp.y);ctx.fillText(t.text,sp.x,sp.y)}
 ctx.globalAlpha=1}
 
+/* ===== HUD ===== */
 function drawHUD(){if(!player)return;
 FB('rgba(8,10,14,0.78)',10,10,360,76,12);SB('rgba(255,255,255,0.12)',10,10,360,76,12,1.5);
 const c=CLASS_DEFS[player.classId];
@@ -916,6 +904,7 @@ const bx=W-66,by=H/2,bw=88,bh=44;
 FB('rgba(8,145,178,0.9)',bx-bw/2,by-bh/2,bw,bh,12);SB('#67e8f9',bx-bw/2,by-bh/2,bw,bh,12,2.5);
 ctx.fillStyle='#ecfeff';ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('传送',bx,by+1);ctx.textBaseline='alphabetic'}
 
+/* ===== 界面 ===== */
 function drawOverlays(){if(mode==='title')drawTitle();else if(mode==='class')drawClassSelect();else if(mode==='slots')drawSlots();else if(mode==='characters')drawCharacters();else if(mode==='levelup')drawLevelUp();else if(mode==='skillselect')drawSkillSelect();else if(mode==='advselect')drawAdvSelect();else if(mode==='stats')drawStatsPanel();else if(mode==='map')drawBigMap();else if(mode==='paused')drawPause();else if(mode==='won')drawResult(true);else if(mode==='lost')drawResult(false)}
 
 function drawTitle(){
@@ -936,12 +925,6 @@ for(let i=0;i<3;i++){const s=slots[i],x=sx+i*(cw+gap);
 FB('rgba(18,22,30,0.95)',x,y,cw,ch,16);SB(s?(currentSlotIndex===i?'#4ade80':'#facc15'):'rgba(255,255,255,0.2)',x,y,cw,ch,16,2);
 T(`存档 ${i+1}`,x+cw/2,y+42,22,s?'#fde047':'#64748b','center',true);
 if(s){const c=CLASS_DEFS[s.chosenClass],md=MAP_DEFS[s.mapIndex];
-const pimg=PORTRAIT_IMG[s.chosenClass];
-if(pimg&&pimg.complete&&pimg.naturalWidth>0){
-const maxW=52,maxH=118,r=Math.min(maxW/pimg.naturalWidth,maxH/pimg.naturalHeight);
-const iw=pimg.naturalWidth*r,ih=pimg.naturalHeight*r;
-ctx.drawImage(pimg,x+34-iw/2,y+156-ih/2,iw,ih);
-}
 T(c.name,x+cw/2,y+88,20,c.color,'center',true);
 T(`Lv.${s.player.level} · ${getRealm(s.player.level)}`,x+cw/2,y+122,15,'#e2e8f0');
 T(md.name,x+cw/2,y+150,15,'#e2e8f0');
@@ -998,6 +981,7 @@ rightLines.forEach((l,i)=>{const yy=ry+72+i*34;T(l[0],rx+232,yy,13,'#94a3b8');T(
 wrapText(c.desc,rx+rw/2,ry+320,rw-48,20,'#94a3b8');
 }
 
+/* 使用上传立绘替换角色页占位 */
 function drawCharacterPortrait(cx,cy,id,c){
   ctx.save();ctx.translate(cx,cy);
   const img=PORTRAIT_IMG[id];
@@ -1016,6 +1000,7 @@ function drawCharacterPortrait(cx,cy,id,c){
   ctx.restore();
 }
 
+/* 使用上传立绘替换开始游戏后的职业选择卡片 */
 function drawClassSelect(){ctx.fillStyle='rgba(6,8,12,0.9)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';
 T('选择你的修仙之道',W/2,92,34,'#fde68a','center',true);
 const ids=['sword','mage','archer'],cw=246,ch=310,gap=26,totalW=cw*3+gap*2,sx=(W-totalW)/2;
@@ -1029,6 +1014,7 @@ T(`血量 ${c.maxHp} · 防御 ${c.def}`,x+cw/2,y+276,11,'#cbd5e1','center');
 T(`攻击 ${c.atk} · 攻速 ${c.atkSpeed} · 射程 ${c.range}`,x+cw/2,y+294,11,'#cbd5e1','center')});
 T('点选职业进入第一张地图 · 局内不可更换',W/2,492,13,'#64748b')}
 
+/* 使用上传立绘替换职业选择卡片中的占位小人 */
 function drawClassPreview(cx,cy,id,c){
   ctx.save();ctx.translate(cx,cy);
   F(c.color+'33');ctx.beginPath();ctx.arc(0,0,64,0,7);ctx.fill();
@@ -1204,7 +1190,7 @@ if(stick.active&&stick.pointerId===e.pointerId){const dx=p.x-stick.bx,dy=p.y-sti
 function onPointerUp(e){pointers.delete(e.pointerId);
 if(stick.active&&stick.pointerId===e.pointerId){stick.active=false;stick.pointerId=null;stick.dx=0;stick.dy=0;stick.bx=104;stick.by=H-104}
 if(attackBtn.active&&attackBtn.pointerId===e.pointerId){attackBtn.active=false;attackBtn.pointerId=null}}
-function releaseAllInputs(){stick.active=false;stick.pointerId=null;stick.dx=0;stick.dy=0;stick.bx=104;stick.by=H-104;attackBtn.active=false;attackBtn.pointerId=null;keys={};}
+function releaseAllInputs(){stick.active=false;stick.pointerId=null;stick.dx=0;stick.dy=0;stick.bx=104;stick.by=H-104;attackBtn.active=false;attackBtn.pointerId=null;pointers.clear()}
 
 cv.addEventListener('pointerdown',onPointerDown,{passive:false});
 window.addEventListener('pointermove',onPointerMove,{passive:false});
@@ -1215,7 +1201,7 @@ window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=true;
 if(k==='m'){if(mode==='playing'){mode='map';releaseAllInputs()}else if(mode==='map')mode='playing'}
 if(k==='p'){if(mode==='playing'){mode='paused';releaseAllInputs()}else if(mode==='paused')mode='playing'}
 if(k==='k'&&mode==='playing')tryCastSkill(0);
-if(k==='u'&&mode==='playing')tryCastUltimate();});
+if(k==='u'&&mode==='playing')tryCastUltimate()});
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 function loop(now){const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;
 if(mode==='playing')update(dt);
